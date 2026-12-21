@@ -1,8 +1,9 @@
 """
 src/ml/guardian_llm.py
-Layer 3: Guardian Decision & Plain-English Explanation Layer.
-Uses local Ollama (llama3.2:3b) first (100% free & private, zero API key needed).
-Falls back cleanly to optional GITHUB_TOKEN (if set in env) or deterministic Rule Guardian.
+Layer 3: Final Verdict & Plain-English Explanation.
+  1. Uses local Ollama (llama3.2:3b) if running (free & private, zero API key needed).
+  2. Falls back to optional GITHUB_TOKEN (from environment variable only).
+  3. Always has a simple Rule Guardian fallback so the app never crashes.
 """
 
 import json
@@ -14,48 +15,50 @@ OLLAMA_MODEL = os.environ.get("OLLAMA_MODEL", "llama3.2:3b")
 GITHUB_MODELS_URL = "https://models.inference.ai.azure.com/chat/completions"
 
 
-def _parse_json_reply(text: str) -> dict | None:
+def _parse_json_reply(text):
+    """Find and parse the JSON object inside an LLM text reply."""
     start = text.find("{")
     end = text.rfind("}")
     if start == -1 or end <= start:
         return None
     try:
-        obj = json.loads(text[start : end + 1])
-        if "verdict" in obj and "reason" in obj:
-            return obj
+        data = json.loads(text[start:end + 1])
+        if "verdict" in data and "reason" in data:
+            return data
     except json.JSONDecodeError:
         return None
     return None
 
 
-def _call_ollama(prompt: str, timeout: int = 12) -> dict | None:
+def _call_ollama(prompt, timeout=12):
+    """Ask local Ollama LLM for a verdict, reason, and user advice."""
+    system_msg = (
+        "You are CyberShield Guardian, a careful cybersecurity analyst. "
+        "Given Layer 1 domain/live facts and Layer 2 ML score, return ONLY JSON: "
+        '{"verdict": "Safe" | "Suspicious — Needs Review" | "High Risk / Malicious", '
+        '"reason": "1 concise plain-English sentence", '
+        '"advice": "1 short practical user action"}.'
+    )
     payload = {
         "model": OLLAMA_MODEL,
         "stream": False,
         "format": "json",
         "messages": [
-            {
-                "role": "system",
-                "content": (
-                    "You are CyberShield Guardian, a careful cybersecurity analyst. "
-                    "Given Layer 1 domain/live facts and Layer 2 ML score, return ONLY JSON: "
-                    '{"verdict": "Safe" | "Suspicious — Needs Review" | "High Risk / Malicious", '
-                    '"reason": "1 concise plain-English sentence", '
-                    '"advice": "1 short practical user action"}.'
-                ),
-            },
+            {"role": "system", "content": system_msg},
             {"role": "user", "content": prompt},
         ],
     }
     try:
+        body = json.dumps(payload).encode("utf-8")
         req = urllib.request.Request(
             OLLAMA_URL,
-            data=json.dumps(payload).encode("utf-8"),
+            data=body,
             headers={"Content-Type": "application/json"},
         )
         with urllib.request.urlopen(req, timeout=timeout) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
-        parsed = _parse_json_reply(data.get("message", {}).get("content", ""))
+            raw = json.loads(resp.read().decode("utf-8"))
+        content = raw.get("message", {}).get("content", "")
+        parsed = _parse_json_reply(content)
         if parsed:
             parsed["provider"] = f"Ollama ({OLLAMA_MODEL})"
             return parsed
@@ -64,29 +67,30 @@ def _call_ollama(prompt: str, timeout: int = 12) -> dict | None:
     return None
 
 
-def _call_github_models(prompt: str, timeout: int = 10) -> dict | None:
+def _call_github_models(prompt, timeout=10):
+    """Optional cloud LLM call using GITHUB_TOKEN if the user sets it locally."""
     token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
     if not token:
         return None
+
+    system_msg = (
+        "You are CyberShield Guardian. Return ONLY valid JSON: "
+        '{"verdict": "Safe" | "Suspicious — Needs Review" | "High Risk / Malicious", '
+        '"reason": "1 concise sentence", "advice": "1 short user action"}.'
+    )
     payload = {
         "model": "gpt-4o-mini",
         "temperature": 0.1,
         "messages": [
-            {
-                "role": "system",
-                "content": (
-                    "You are CyberShield Guardian. Return ONLY valid JSON: "
-                    '{"verdict": "Safe" | "Suspicious — Needs Review" | "High Risk / Malicious", '
-                    '"reason": "1 concise sentence", "advice": "1 short user action"}.'
-                ),
-            },
+            {"role": "system", "content": system_msg},
             {"role": "user", "content": prompt},
         ],
     }
     try:
+        body = json.dumps(payload).encode("utf-8")
         req = urllib.request.Request(
             GITHUB_MODELS_URL,
-            data=json.dumps(payload).encode("utf-8"),
+            data=body,
             headers={
                 "Content-Type": "application/json",
                 "Authorization": f"Bearer {token}",
@@ -104,50 +108,57 @@ def _call_github_models(prompt: str, timeout: int = 10) -> dict | None:
     return None
 
 
-def _tier_from_verdict(verdict: str) -> str:
-    v = verdict.lower()
-    if "high" in v or "malicious" in v or "phishing" in v:
+def _tier_from_verdict(verdict):
+    """Convert a verdict label into a CSS color tier: safe, warning, or danger."""
+    text = verdict.lower()
+    if "high" in text or "malicious" in text or "phishing" in text:
         return "danger"
-    if "suspicious" in v or "review" in v:
+    if "suspicious" in text or "review" in text:
         return "warning"
     return "safe"
 
 
-def guardian_decide_url(url: str, intel: dict, ml_prob_pct: float, feats: dict, use_llm: bool = False) -> dict:
-    """Combine Layer 1 (reputation/live) + Layer 2 (ML) + optional Layer 3 LLM cleanly."""
+def guardian_decide_url(url, intel, ml_prob_pct, feats, use_llm=False):
+    """Combine Layer 1 (reputation/live) + Layer 2 (ML score) + optional Layer 3 LLM."""
     rank = intel.get("tranco_rank")
     age_days = intel.get("domain_age_days")
     ssl_valid = intel.get("ssl_valid")
 
-    # Safety-first deterministic baseline decision
+    # Step 1: Simple safety-first rule decision
     if feats.get("is_domain_ip") == 1 or feats.get("num_at", 0) > 0:
-        verdict, tier = "High Risk / Malicious", "danger"
+        verdict = "High Risk / Malicious"
+        tier = "danger"
         reason = "Uses a raw IP address or '@' redirect trick commonly seen in phishing attacks."
         advice = "Do not open this link or enter any personal details."
     elif rank is not None and rank <= 100000 and feats.get("is_https", 0) == 1 and ssl_valid is not False:
-        verdict, tier = "Safe", "safe"
+        verdict = "Safe"
+        tier = "safe"
         reason = f"Exact root domain '{intel['root_domain']}' is a verified top-ranked site (Tranco #{rank:,}) with HTTPS."
         advice = "Normal precautions apply; always check that the login prompt matches the site."
     elif age_days is not None and age_days < 30 and (ml_prob_pct >= 45 or intel.get("has_password_form")):
-        verdict, tier = "High Risk / Malicious", "danger"
+        verdict = "High Risk / Malicious"
+        tier = "danger"
         reason = f"Very new domain ({age_days} days old) paired with suspicious signals (ML risk {ml_prob_pct}%)."
         advice = "Avoid entering passwords or payment info on newly registered domains."
     elif ml_prob_pct >= 75.0:
-        verdict, tier = "High Risk / Malicious", "danger"
+        verdict = "High Risk / Malicious"
+        tier = "danger"
         reason = f"Unknown domain flagged strongly by URL ML model ({ml_prob_pct}% phishing risk)."
         advice = "Do not click this link; visit the official website by typing its address manually."
     elif ml_prob_pct >= 50.0:
-        verdict, tier = "Suspicious — Needs Review", "warning"
+        verdict = "Suspicious — Needs Review"
+        tier = "warning"
         reason = f"Domain is not in Tranco Top 100k and ML score is borderline ({ml_prob_pct}%)."
         advice = "Double-check the sender and spelling of the domain before opening."
     else:
-        verdict, tier = "Safe", "safe"
+        verdict = "Safe"
+        tier = "safe"
         reason = f"ML risk score is low ({ml_prob_pct}%) with no high-risk structural red flags."
         advice = "Stay cautious if the message asks for passwords or OTPs."
 
     provider = "Rule Guardian"
 
-    # Optionally ask Layer 3 LLM (Ollama local or GitHub Models env token)
+    # Step 2: Optional LLM review when the user checks the box
     if use_llm:
         prompt = (
             f"URL: {url}\n"
@@ -159,12 +170,16 @@ def guardian_decide_url(url: str, intel: dict, ml_prob_pct: float, feats: dict, 
             f"Layer 2 ML phishing risk: {ml_prob_pct}%\n"
             f"Baseline assessment: {verdict}"
         )
-        llm_res = _call_ollama(prompt) or _call_github_models(prompt)
+        llm_res = _call_ollama(prompt)
+        if llm_res is None:
+            llm_res = _call_github_models(prompt)
+
         if llm_res:
-            # Never let an LLM downgrade a verified raw-IP or brand-new password phishing attack to Safe
-            if not (tier == "danger" and _tier_from_verdict(llm_res["verdict"]) == "safe" and (feats.get("is_domain_ip") == 1 or (age_days is not None and age_days < 30))):
+            is_hard_danger = (feats.get("is_domain_ip") == 1) or (age_days is not None and age_days < 30)
+            llm_tier = _tier_from_verdict(llm_res["verdict"])
+            if not (tier == "danger" and llm_tier == "safe" and is_hard_danger):
                 verdict = llm_res["verdict"]
-                tier = _tier_from_verdict(verdict)
+                tier = llm_tier
             reason = str(llm_res.get("reason", reason))
             advice = str(llm_res.get("advice", advice))
             provider = llm_res["provider"]
@@ -178,41 +193,56 @@ def guardian_decide_url(url: str, intel: dict, ml_prob_pct: float, feats: dict, 
     }
 
 
-def guardian_decide_email(subject: str, body: str, ml_prob_pct: float, scanned_links: list, use_llm: bool = False) -> dict:
+def guardian_decide_email(subject, body, ml_prob_pct, scanned_links, use_llm=False):
     """Combine Layer 1 (embedded links) + Layer 2 (Email ML) + optional Layer 3 LLM."""
-    high_links = [x for x in scanned_links if x.get("risk_tier") == "danger"]
+    high_links = []
+    for link_info in scanned_links:
+        if link_info.get("risk_tier") == "danger":
+            high_links.append(link_info)
 
-    if high_links:
-        verdict, tier = "High Risk / Phishing", "danger"
+    if len(high_links) > 0:
+        verdict = "High Risk / Phishing"
+        tier = "danger"
         reason = f"Contains {len(high_links)} high-risk embedded link(s) (email ML risk: {ml_prob_pct}%)."
         advice = "Do not click any links or reply; report or delete the message."
     elif ml_prob_pct >= 75.0:
-        verdict, tier = "High Risk / Phishing", "danger"
+        verdict = "High Risk / Phishing"
+        tier = "danger"
         reason = f"Email text strongly matches phishing/spam language ({ml_prob_pct}% risk)."
         advice = "Verify the sender independently via an official phone number or website."
     elif ml_prob_pct >= 50.0:
-        verdict, tier = "Suspicious — Needs Review", "warning"
+        verdict = "Suspicious — Needs Review"
+        tier = "warning"
         reason = f"Borderline phishing/spam score ({ml_prob_pct}%)."
         advice = "Check sender address carefully and avoid clicking unexpected links."
     else:
-        verdict, tier = "Safe", "safe"
+        verdict = "Safe"
+        tier = "safe"
         reason = f"Email wording looks normal ({ml_prob_pct}% phishing risk) with no high-risk links."
         advice = "Never share passwords or OTPs by email."
 
     provider = "Rule Guardian"
 
     if use_llm:
+        link_summary = []
+        for item in scanned_links:
+            link_summary.append((item["url"], item["prediction"]))
+
         prompt = (
             f"Email subject: {subject[:200]}\n"
             f"Email body snippet: {body[:700]}\n"
             f"Layer 2 Email ML phishing risk: {ml_prob_pct}%\n"
-            f"Embedded URL results: {[(x['url'], x['prediction']) for x in scanned_links]}"
+            f"Embedded URL results: {link_summary}"
         )
-        llm_res = _call_ollama(prompt) or _call_github_models(prompt)
+        llm_res = _call_ollama(prompt)
+        if llm_res is None:
+            llm_res = _call_github_models(prompt)
+
         if llm_res:
-            if not (high_links and _tier_from_verdict(llm_res["verdict"]) == "safe"):
+            llm_tier = _tier_from_verdict(llm_res["verdict"])
+            if not (len(high_links) > 0 and llm_tier == "safe"):
                 verdict = llm_res["verdict"]
-                tier = _tier_from_verdict(verdict)
+                tier = llm_tier
             reason = str(llm_res.get("reason", reason))
             advice = str(llm_res.get("advice", advice))
             provider = llm_res["provider"]

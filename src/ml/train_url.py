@@ -5,11 +5,8 @@ Selects the best generalizing model (real-world check + test F1) and saves ONLY 
 """
 
 import json
-import sys
 import warnings
 from pathlib import Path
-
-warnings.filterwarnings("ignore")
 
 import joblib
 import matplotlib.pyplot as plt
@@ -33,9 +30,11 @@ from sklearn.pipeline import Pipeline
 from sklearn.svm import LinearSVC
 from xgboost import XGBClassifier
 
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "src" / "ml"))
 from url_features import normalize_url
+
+warnings.filterwarnings("ignore")
+
+ROOT = Path(__file__).resolve().parents[2]
 
 DATA_PATH = ROOT / "output" / "urls_merged_binary_clean.csv"
 ML_DIR = ROOT / "output" / "ml_data"
@@ -203,6 +202,8 @@ def main():
 
     # Plot top 12 pattern importances for winning model
     vocab = tfidf.get_feature_names_out()
+    scores = None
+    xlabel = "Score"
     if hasattr(best_clf, "feature_importances_"):
         scores = best_clf.feature_importances_
         xlabel = "Feature Importance"
@@ -212,8 +213,6 @@ def main():
     elif hasattr(best_clf, "calibrated_classifiers_") and best_clf.calibrated_classifiers_:
         scores = sum(cc.estimator.coef_[0] for cc in best_clf.calibrated_classifiers_) / len(best_clf.calibrated_classifiers_)
         xlabel = "Model Weight"
-    else:
-        scores = None
 
     if scores is not None:
         top_idx = scores.argsort()[-12:]

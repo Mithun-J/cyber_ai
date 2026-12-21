@@ -8,8 +8,6 @@ import json
 import warnings
 from pathlib import Path
 
-warnings.filterwarnings("ignore")
-
 import joblib
 import matplotlib.pyplot as plt
 import pandas as pd
@@ -31,6 +29,8 @@ from sklearn.naive_bayes import MultinomialNB
 from sklearn.pipeline import Pipeline
 from sklearn.svm import LinearSVC
 from xgboost import XGBClassifier
+
+warnings.filterwarnings("ignore")
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA_PATH = ROOT / "output" / "emails_clean.csv"
