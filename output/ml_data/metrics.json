@@ -1,0 +1,90 @@
+{
+  "url": {
+    "dataset": "MURL V2 Malicious URL Dataset (Normalized)",
+    "total_rows": 250000,
+    "train_rows": 200000,
+    "test_rows": 50000,
+    "num_features": 30000,
+    "best_model": "Linear SVM (Calibrated)",
+    "best_confusion_matrix": [
+      [
+        25506,
+        2071
+      ],
+      [
+        2344,
+        20079
+      ]
+    ],
+    "models": [
+      {
+        "model": "Multinomial Naive Bayes",
+        "accuracy": 0.8477,
+        "precision": 0.8724,
+        "recall": 0.7735,
+        "f1": 0.82,
+        "roc_auc": 0.9372
+      },
+      {
+        "model": "Logistic Regression",
+        "accuracy": 0.9022,
+        "precision": 0.8869,
+        "recall": 0.896,
+        "f1": 0.8915,
+        "roc_auc": 0.9665
+      },
+      {
+        "model": "Linear SVM (Calibrated)",
+        "accuracy": 0.9117,
+        "precision": 0.9065,
+        "recall": 0.8955,
+        "f1": 0.9009,
+        "roc_auc": 0.971
+      }
+    ]
+  },
+  "email": {
+    "dataset": "Seven Phishing Email Datasets",
+    "total_rows": 200437,
+    "train_rows": 160349,
+    "test_rows": 40088,
+    "num_features": 30000,
+    "best_model": "Linear SVM (Calibrated)",
+    "best_confusion_matrix": [
+      [
+        21269,
+        328
+      ],
+      [
+        286,
+        18205
+      ]
+    ],
+    "models": [
+      {
+        "model": "Multinomial Naive Bayes",
+        "accuracy": 0.9563,
+        "precision": 0.9809,
+        "recall": 0.9232,
+        "f1": 0.9512,
+        "roc_auc": 0.994
+      },
+      {
+        "model": "Logistic Regression",
+        "accuracy": 0.9809,
+        "precision": 0.9765,
+        "recall": 0.9823,
+        "f1": 0.9794,
+        "roc_auc": 0.9981
+      },
+      {
+        "model": "Linear SVM (Calibrated)",
+        "accuracy": 0.9847,
+        "precision": 0.9823,
+        "recall": 0.9845,
+        "f1": 0.9834,
+        "roc_auc": 0.9986
+      }
+    ]
+  }
+}

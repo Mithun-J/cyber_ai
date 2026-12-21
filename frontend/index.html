@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CyberShield-AI — URL &amp; Email Phishing Detector</title>
+  <link rel="stylesheet" href="/assets/styles/main.css">
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-mark">CS</div>
+        <div>
+          <h1>CyberShield-AI</h1>
+          <p>Phishing URL &amp; Email Detection (DSA Main Project)</p>
+        </div>
+      </div>
+      <div class="privacy-pill">Runs 100% locally &bull; Zero storage &bull; Never opens links</div>
+    </div>
+  </header>
+
+  <main class="container">
+    <nav class="tabs" role="tablist" aria-label="Scanner modes">
+      <button class="tab-btn active" data-tab="url-panel" type="button">URL Scanner</button>
+      <button class="tab-btn" data-tab="email-panel" type="button">Email Scanner</button>
+      <button class="tab-btn" data-tab="metrics-panel" type="button">Model Metrics</button>
+    </nav>
+
+    <!-- TAB 1: URL SCANNER -->
+    <section id="url-panel" class="panel active">
+      <div class="card">
+        <h2>Scan a Suspicious URL</h2>
+        <p class="sub">Checks normalized URL character patterns &amp; structure as text only &mdash; your browser never visits the website.</p>
+        <form id="url-form">
+          <label for="url-input">URL to check</label>
+          <input id="url-input" type="text" placeholder="https://www.example.com or http://secure-login-verify.xyz/update" required>
+          <div class="actions">
+            <button id="url-btn" class="btn-primary" type="submit">Scan URL</button>
+            <button type="button" class="chip" id="sample-safe-url">Try Safe URL</button>
+            <button type="button" class="chip" id="sample-phish-url">Try Phishing URL</button>
+          </div>
+        </form>
+        <div id="url-output"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: EMAIL SCANNER -->
+    <section id="email-panel" class="panel">
+      <div class="card">
+        <h2>Scan a Suspicious Email</h2>
+        <p class="sub">Never paste passwords or OTPs. Embedded links are automatically extracted and scanned with the URL model.</p>
+        <form id="email-form">
+          <label for="email-subject">Subject (optional)</label>
+          <input id="email-subject" type="text" placeholder="e.g., Urgent: Verify your account now">
+          <label for="email-body">Email body</label>
+          <textarea id="email-body" placeholder="Paste suspicious email text here..." required></textarea>
+          <div class="actions">
+            <button id="email-btn" class="btn-primary" type="submit">Scan Email</button>
+            <button type="button" class="chip" id="sample-safe-email">Try Safe Email</button>
+            <button type="button" class="chip" id="sample-phish-email">Try Phishing Email</button>
+          </div>
+        </form>
+        <div id="email-output"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: MODEL METRICS -->
+    <section id="metrics-panel" class="panel">
+      <div class="card">
+        <h2>Trained Model Benchmarks (Live from Evaluation)</h2>
+        <p class="sub">Loaded directly from <code>output/ml_data/metrics.json</code> &mdash; zero hardcoded scores.</p>
+        <div id="metrics-content"><p class="sub">Loading metrics...</p></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span>Team: Mithun J &bull; Sharon Sell Norbert &bull; Adharsh Anil</span>
+    <span>Datasets: MURL V2 (URL Model) &amp; Seven Phishing Email Datasets &bull; PhiUSIIL EDA audited</span>
+  </footer>
+
+  <script>
+    const tabs = document.querySelectorAll(".tab-btn");
+    const panels = document.querySelectorAll(".panel");
+    tabs.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        tabs.forEach((b) => b.classList.remove("active"));
+        panels.forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(btn.dataset.tab).classList.add("active");
+        if (btn.dataset.tab === "metrics-panel") loadMetrics();
+      });
+    });
+
+    function el(tag, className, text) {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text !== undefined) node.textContent = text;
+      return node;
+    }
+
+    function showError(container, msg) {
+      container.replaceChildren(el("div", "error-msg", msg));
+    }
+
+    function renderUrlResult(container, data) {
+      const box = el("div", "result-box " + (data.is_malicious ? "danger" : "safe"));
+      const top = el("div", "result-top");
+      top.appendChild(el("div", "verdict", data.prediction));
+      top.appendChild(el("div", "mono", `Confidence: ${data.confidence}% (Phishing risk: ${data.phishing_probability}%)`));
+      box.appendChild(top);
+
+      const meter = el("div", "meter");
+      const fill = el("div", "meter-fill");
+      fill.style.width = `${data.phishing_probability}%`;
+      meter.appendChild(fill);
+      box.appendChild(meter);
+
+      box.appendChild(el("strong", "", "Why:"));
+      const ul = el("ul", "clues");
+      data.clues.forEach((c) => ul.appendChild(el("li", "", c)));
+      box.appendChild(ul);
+      container.replaceChildren(box);
+    }
+
+    document.getElementById("sample-safe-url").addEventListener("click", () => {
+      document.getElementById("url-input").value = "https://google.com";
+    });
+    document.getElementById("sample-phish-url").addEventListener("click", () => {
+      document.getElementById("url-input").value = "http://secure-paypal-login-verify.account-update.xyz/signin?id=88412";
+    });
+
+    document.getElementById("url-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("url-btn");
+      const out = document.getElementById("url-output");
+      btn.disabled = true;
+      try {
+        const res = await fetch("/api/scan-url", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url: document.getElementById("url-input").value }),
+        });
+        const data = await res.json();
+        if (!res.ok) return showError(out, data.error || "Scan failed.");
+        renderUrlResult(out, data);
+      } catch {
+        showError(out, "Could not reach local Flask server.");
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById("sample-safe-email").addEventListener("click", () => {
+      document.getElementById("email-subject").value = "Project meeting notes for Friday";
+      document.getElementById("email-body").value = "Hi team, please find the updated schedule attached for our review meeting tomorrow at 10 AM in Room 204. Let me know if you need any changes.";
+    });
+    document.getElementById("sample-phish-email").addEventListener("click", () => {
+      document.getElementById("email-subject").value = "URGENT: Your bank account is suspended";
+      document.getElementById("email-body").value = "Dear customer, we detected unusual activity. Verify your password immediately within 24 hours to avoid closure: http://secure-bank-verify-login.xyz/confirm?user=9231";
+    });
+
+    document.getElementById("email-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("email-btn");
+      const out = document.getElementById("email-output");
+      btn.disabled = true;
+      try {
+        const res = await fetch("/api/scan-email", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            subject: document.getElementById("email-subject").value,
+            body: document.getElementById("email-body").value,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) return showError(out, data.error || "Scan failed.");
+
+        const box = el("div", "result-box " + (data.is_malicious ? "danger" : "safe"));
+        const top = el("div", "result-top");
+        top.appendChild(el("div", "verdict", data.prediction));
+        top.appendChild(el("div", "mono", `Confidence: ${data.confidence}% (Phishing risk: ${data.phishing_probability}%)`));
+        box.appendChild(top);
+
+        const meter = el("div", "meter");
+        const fill = el("div", "meter-fill");
+        fill.style.width = `${data.phishing_probability}%`;
+        meter.appendChild(fill);
+        box.appendChild(meter);
+
+        if (data.top_words && data.top_words.length) {
+          box.appendChild(el("strong", "", "Key trigger words:"));
+          const tags = el("div", "word-tags");
+          data.top_words.forEach((w) => tags.appendChild(el("span", "tag " + w.direction, w.word)));
+          box.appendChild(tags);
+        }
+
+        if (data.extracted_urls && data.extracted_urls.length) {
+          const title = el("strong", "", "Embedded links checked with URL model:");
+          title.style.display = "block";
+          title.style.marginTop = "12px";
+          box.appendChild(title);
+          data.extracted_urls.forEach((item) => {
+            const row = el("div", "link-item");
+            row.appendChild(el("span", "mono", item.url));
+            row.appendChild(el("span", "badge " + (item.is_malicious ? "danger" : "safe"), `${item.prediction} (${item.phishing_probability}%)`));
+            box.appendChild(row);
+          });
+        }
+        out.replaceChildren(box);
+      } catch {
+        showError(out, "Could not reach local Flask server.");
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    let metricsLoaded = false;
+    async function loadMetrics() {
+      if (metricsLoaded) return;
+      const box = document.getElementById("metrics-content");
+      try {
+        const res = await fetch("/api/metrics");
+        const m = await res.json();
+        const wrap = el("div");
+
+        for (const [key, info] of Object.entries(m)) {
+          const title = el("h3", "", `${info.dataset} — Best: ${info.best_model}`);
+          title.style.marginTop = "16px";
+          wrap.appendChild(title);
+          wrap.appendChild(el("p", "sub", `Rows: ${info.total_rows.toLocaleString()} (Train: ${info.train_rows.toLocaleString()}, Test: ${info.test_rows.toLocaleString()}) | Features: ${info.num_features.toLocaleString()}`));
+
+          const tbl = el("table");
+          const thead = el("thead");
+          const hr = el("tr");
+          ["Model", "Accuracy", "Precision", "Recall", "F1-Score", "ROC-AUC"].forEach((h) => hr.appendChild(el("th", "", h)));
+          thead.appendChild(hr);
+          tbl.appendChild(thead);
+
+          const tbody = el("tbody");
+          info.models.forEach((r) => {
+            const tr = el("tr");
+            tr.appendChild(el("td", "", r.model));
+            tr.appendChild(el("td", "mono", (r.accuracy * 100).toFixed(2) + "%"));
+            tr.appendChild(el("td", "mono", (r.precision * 100).toFixed(2) + "%"));
+            tr.appendChild(el("td", "mono", (r.recall * 100).toFixed(2) + "%"));
+            tr.appendChild(el("td", "mono", (r.f1 * 100).toFixed(2) + "%"));
+            tr.appendChild(el("td", "mono", (r.roc_auc * 100).toFixed(2) + "%"));
+            tbody.appendChild(tr);
+          });
+          tbl.appendChild(tbody);
+          wrap.appendChild(tbl);
+        }
+
+        const figs = el("div", "fig-grid");
+        [
+          "17_url_confusion_matrix.png",
+          "18_url_model_comparison.png",
+          "19_url_feature_importance.png",
+          "20_email_confusion_matrix.png",
+          "21_email_model_comparison.png",
+        ].forEach((name) => {
+          const img = document.createElement("img");
+          img.src = "/figures/" + name;
+          img.alt = name;
+          figs.appendChild(img);
+        });
+        wrap.appendChild(figs);
+
+        box.replaceChildren(wrap);
+        metricsLoaded = true;
+      } catch {
+        showError(box, "Could not load metrics.");
+      }
+    }
+  </script>
+</body>
+</html>
