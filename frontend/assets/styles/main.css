@@ -10,6 +10,9 @@
   --safe: #0f766e;
   --safe-bg: #ecfdf5;
   --safe-border: #99e2cf;
+  --warning: #b45309;
+  --warning-bg: #fffbeb;
+  --warning-border: #fcd34d;
   --danger: #b91c1c;
   --danger-bg: #fef2f2;
   --danger-border: #f5bcbc;
@@ -239,6 +242,11 @@ button:focus-visible {
   border-color: var(--safe-border);
 }
 
+.result-box.warning {
+  background: var(--warning-bg);
+  border-color: var(--warning-border);
+}
+
 .result-box.danger {
   background: var(--danger-bg);
   border-color: var(--danger-border);
@@ -259,6 +267,10 @@ button:focus-visible {
 
 .result-box.safe .verdict {
   color: var(--safe);
+}
+
+.result-box.warning .verdict {
+  color: var(--warning);
 }
 
 .result-box.danger .verdict {
@@ -285,6 +297,10 @@ button:focus-visible {
 
 .result-box.safe .meter-fill {
   background: var(--safe);
+}
+
+.result-box.warning .meter-fill {
+  background: var(--warning);
 }
 
 .result-box.danger .meter-fill {
@@ -351,6 +367,12 @@ button:focus-visible {
   border: 1px solid var(--safe-border);
 }
 
+.badge.warning {
+  background: var(--warning-bg);
+  color: var(--warning);
+  border: 1px solid var(--warning-border);
+}
+
 .badge.danger {
   background: var(--danger-bg);
   color: var(--danger);
@@ -410,4 +432,49 @@ footer {
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+.toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 10px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.toggles label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.layers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.layer-card {
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 12.8px;
+}
+
+.layer-card h4 {
+  margin: 0 0 4px;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.layer-card p {
+  margin: 2px 0;
 }

@@ -54,8 +54,11 @@ def extract_url_features(url: str) -> dict:
 
     # Add a default scheme only for parsing host/path cleanly
     parse_target = u if "://" in u else "http://" + u
-    parsed = urlparse(parse_target)
-    domain = (parsed.hostname or "").lower()
+    try:
+        parsed = urlparse(parse_target)
+        domain = (parsed.hostname or "").lower()
+    except ValueError:
+        domain = ""
 
     parts = domain.split(".") if domain else []
     tld = parts[-1] if len(parts) >= 2 else ""

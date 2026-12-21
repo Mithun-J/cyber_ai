@@ -31,10 +31,14 @@
     <section id="url-panel" class="panel active">
       <div class="card">
         <h2>Scan a Suspicious URL</h2>
-        <p class="sub">Checks normalized URL character patterns &amp; structure as text only &mdash; your browser never visits the website.</p>
+        <p class="sub">Layer 1 (Tranco Top 100k + safe SSL/age check) &rarr; Layer 2 (XGBoost ML) &rarr; Layer 3 (Guardian LLM / Rules).</p>
         <form id="url-form">
           <label for="url-input">URL to check</label>
-          <input id="url-input" type="text" placeholder="https://www.example.com or http://secure-login-verify.xyz/update" required>
+          <input id="url-input" type="text" placeholder="https://github.com/Mithun-J/cyber_ai or http://sbi-kyc-update-account.tk/verify" required>
+          <div class="toggles">
+            <label><input type="checkbox" id="url-live-check"> Run live SSL / domain-age / page title check (read-only)</label>
+            <label><input type="checkbox" id="url-use-llm"> Ask Guardian LLM (local Ollama llama3.2:3b)</label>
+          </div>
           <div class="actions">
             <button id="url-btn" class="btn-primary" type="submit">Scan URL</button>
             <button type="button" class="chip" id="sample-safe-url">Try Safe URL</button>
@@ -55,6 +59,9 @@
           <input id="email-subject" type="text" placeholder="e.g., Urgent: Verify your account now">
           <label for="email-body">Email body</label>
           <textarea id="email-body" placeholder="Paste suspicious email text here..." required></textarea>
+          <div class="toggles">
+            <label><input type="checkbox" id="email-use-llm"> Ask Guardian LLM (local Ollama llama3.2:3b)</label>
+          </div>
           <div class="actions">
             <button id="email-btn" class="btn-primary" type="submit">Scan Email</button>
             <button type="button" class="chip" id="sample-safe-email">Try Safe Email</button>
@@ -77,7 +84,7 @@
 
   <footer>
     <span>Team: Mithun J &bull; Sharon Sell Norbert &bull; Adharsh Anil</span>
-    <span>Datasets: MURL V2 (URL Model) &amp; Seven Phishing Email Datasets &bull; PhiUSIIL EDA audited</span>
+    <span>Datasets: Merged URLs (PhiUSIIL + MURL V2) &amp; Seven Phishing Email Datasets</span>
   </footer>
 
   <script>
@@ -104,11 +111,18 @@
       container.replaceChildren(el("div", "error-msg", msg));
     }
 
+    function makeLayerCard(title, lines) {
+      const card = el("div", "layer-card");
+      card.appendChild(el("h4", "", title));
+      lines.forEach((line) => card.appendChild(el("p", "", line)));
+      return card;
+    }
+
     function renderUrlResult(container, data) {
-      const box = el("div", "result-box " + (data.is_malicious ? "danger" : "safe"));
+      const box = el("div", "result-box " + data.risk_tier);
       const top = el("div", "result-top");
       top.appendChild(el("div", "verdict", data.prediction));
-      top.appendChild(el("div", "mono", `Confidence: ${data.confidence}% (Phishing risk: ${data.phishing_probability}%)`));
+      top.appendChild(el("div", "mono", `Layer 2 ML risk: ${data.phishing_probability}%`));
       box.appendChild(top);
 
       const meter = el("div", "meter");
@@ -117,15 +131,45 @@
       meter.appendChild(fill);
       box.appendChild(meter);
 
-      box.appendChild(el("strong", "", "Why:"));
-      const ul = el("ul", "clues");
-      data.clues.forEach((c) => ul.appendChild(el("li", "", c)));
-      box.appendChild(ul);
+      const intel = data.layer1_intel || {};
+      const l1Lines = [
+        `Domain: ${intel.root_domain || "unknown"}`,
+        intel.tranco_rank ? `Tranco Rank: #${intel.tranco_rank.toLocaleString()} (verified top site)` : "Tranco Top 100k: Not listed",
+      ];
+      if (intel.live_checked) {
+        l1Lines.push(`SSL: ${intel.ssl_valid ? "Valid (" + intel.ssl_issuer + ")" : "Invalid / missing"}`);
+        if (intel.domain_age_days !== null) l1Lines.push(`Domain age: ${intel.domain_age_days} days (${intel.domain_registered})`);
+        if (intel.page_title) l1Lines.push(`Title: ${intel.page_title}`);
+        if (intel.has_password_form) l1Lines.push("Warning: Page contains a password form");
+      }
+
+      const g = data.layer3_guardian || {};
+      const layers = el("div", "layers");
+      layers.appendChild(makeLayerCard("Layer 1 — Reputation & Checks", l1Lines));
+      layers.appendChild(makeLayerCard("Layer 2 — XGBoost ML Model", [
+        `Raw ML phishing risk: ${data.phishing_probability}%`,
+        data.clues && data.clues.length ? `Signals: ${data.clues.join("; ")}` : "No structural red flags",
+      ]));
+      layers.appendChild(makeLayerCard(`Layer 3 — ${g.provider || "Guardian"}`, [
+        g.reason || "",
+        g.advice ? `Advice: ${g.advice}` : "",
+      ]));
+      box.appendChild(layers);
+
+      if (data.top_chunks && data.top_chunks.length) {
+        const chunkTitle = el("strong", "", "Top URL patterns noticed by ML:");
+        chunkTitle.style.display = "block";
+        chunkTitle.style.marginTop = "10px";
+        box.appendChild(chunkTitle);
+        const tags = el("div", "word-tags");
+        data.top_chunks.forEach((w) => tags.appendChild(el("span", "tag " + w.direction, w.word)));
+        box.appendChild(tags);
+      }
       container.replaceChildren(box);
     }
 
     document.getElementById("sample-safe-url").addEventListener("click", () => {
-      document.getElementById("url-input").value = "https://google.com";
+      document.getElementById("url-input").value = "https://github.com/Mithun-J/cyber_ai";
     });
     document.getElementById("sample-phish-url").addEventListener("click", () => {
       document.getElementById("url-input").value = "http://secure-paypal-login-verify.account-update.xyz/signin?id=88412";
@@ -140,7 +184,11 @@
         const res = await fetch("/api/scan-url", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ url: document.getElementById("url-input").value }),
+          body: JSON.stringify({
+            url: document.getElementById("url-input").value,
+            live_check: document.getElementById("url-live-check").checked,
+            use_llm: document.getElementById("url-use-llm").checked,
+          }),
         });
         const data = await res.json();
         if (!res.ok) return showError(out, data.error || "Scan failed.");
@@ -173,15 +221,16 @@
           body: JSON.stringify({
             subject: document.getElementById("email-subject").value,
             body: document.getElementById("email-body").value,
+            use_llm: document.getElementById("email-use-llm").checked,
           }),
         });
         const data = await res.json();
         if (!res.ok) return showError(out, data.error || "Scan failed.");
 
-        const box = el("div", "result-box " + (data.is_malicious ? "danger" : "safe"));
+        const box = el("div", "result-box " + data.risk_tier);
         const top = el("div", "result-top");
         top.appendChild(el("div", "verdict", data.prediction));
-        top.appendChild(el("div", "mono", `Confidence: ${data.confidence}% (Phishing risk: ${data.phishing_probability}%)`));
+        top.appendChild(el("div", "mono", `Layer 2 ML risk: ${data.phishing_probability}%`));
         box.appendChild(top);
 
         const meter = el("div", "meter");
@@ -189,6 +238,22 @@
         fill.style.width = `${data.phishing_probability}%`;
         meter.appendChild(fill);
         box.appendChild(meter);
+
+        const g = data.layer3_guardian || {};
+        const layers = el("div", "layers");
+        layers.appendChild(makeLayerCard("Layer 1 — Embedded Links", [
+          data.extracted_urls && data.extracted_urls.length
+            ? `Found ${data.extracted_urls.length} link(s) inside email`
+            : "No embedded links found",
+        ]));
+        layers.appendChild(makeLayerCard("Layer 2 — Linear SVM Model", [
+          `Raw ML phishing risk: ${data.phishing_probability}%`,
+        ]));
+        layers.appendChild(makeLayerCard(`Layer 3 — ${g.provider || "Guardian"}`, [
+          g.reason || "",
+          g.advice ? `Advice: ${g.advice}` : "",
+        ]));
+        box.appendChild(layers);
 
         if (data.top_words && data.top_words.length) {
           box.appendChild(el("strong", "", "Key trigger words:"));
@@ -205,7 +270,7 @@
           data.extracted_urls.forEach((item) => {
             const row = el("div", "link-item");
             row.appendChild(el("span", "mono", item.url));
-            row.appendChild(el("span", "badge " + (item.is_malicious ? "danger" : "safe"), `${item.prediction} (${item.phishing_probability}%)`));
+            row.appendChild(el("span", "badge " + item.risk_tier, `${item.prediction} (${item.phishing_probability}%)`));
             box.appendChild(row);
           });
         }

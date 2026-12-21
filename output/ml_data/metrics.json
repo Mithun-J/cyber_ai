@@ -1,45 +1,68 @@
 {
   "url": {
-    "dataset": "MURL V2 Malicious URL Dataset (Normalized)",
-    "total_rows": 250000,
-    "train_rows": 200000,
-    "test_rows": 50000,
-    "num_features": 30000,
-    "best_model": "Linear SVM (Calibrated)",
+    "dataset": "Merged Binary URLs (PhiUSIIL + MURL V2, Normalized)",
+    "total_rows": 100000,
+    "full_dataset_rows": 1017906,
+    "train_rows": 80000,
+    "test_rows": 20000,
+    "num_features": 20000,
+    "best_model": "XGBoost",
+    "best_real_world": "17/18",
     "best_confusion_matrix": [
       [
-        25506,
-        2071
+        9938,
+        1204
       ],
       [
-        2344,
-        20079
+        2030,
+        6828
       ]
     ],
     "models": [
       {
         "model": "Multinomial Naive Bayes",
-        "accuracy": 0.8477,
-        "precision": 0.8724,
-        "recall": 0.7735,
-        "f1": 0.82,
-        "roc_auc": 0.9372
+        "accuracy": 0.8266,
+        "precision": 0.8654,
+        "recall": 0.7205,
+        "f1": 0.7863,
+        "roc_auc": 0.9131,
+        "real_world_hits": "15/18"
       },
       {
         "model": "Logistic Regression",
-        "accuracy": 0.9022,
-        "precision": 0.8869,
-        "recall": 0.896,
-        "f1": 0.8915,
-        "roc_auc": 0.9665
+        "accuracy": 0.87,
+        "precision": 0.8586,
+        "recall": 0.8458,
+        "f1": 0.8521,
+        "roc_auc": 0.9415,
+        "real_world_hits": "15/18"
       },
       {
         "model": "Linear SVM (Calibrated)",
-        "accuracy": 0.9117,
-        "precision": 0.9065,
-        "recall": 0.8955,
-        "f1": 0.9009,
-        "roc_auc": 0.971
+        "accuracy": 0.8773,
+        "precision": 0.8803,
+        "recall": 0.8368,
+        "f1": 0.858,
+        "roc_auc": 0.9462,
+        "real_world_hits": "15/18"
+      },
+      {
+        "model": "XGBoost",
+        "accuracy": 0.8383,
+        "precision": 0.8501,
+        "recall": 0.7708,
+        "f1": 0.8085,
+        "roc_auc": 0.9181,
+        "real_world_hits": "17/18"
+      },
+      {
+        "model": "LightGBM",
+        "accuracy": 0.8661,
+        "precision": 0.8783,
+        "recall": 0.8099,
+        "f1": 0.8427,
+        "roc_auc": 0.9389,
+        "real_world_hits": "16/18"
       }
     ]
   },
@@ -48,42 +71,58 @@
     "total_rows": 200437,
     "train_rows": 160349,
     "test_rows": 40088,
-    "num_features": 30000,
+    "num_features": 20000,
     "best_model": "Linear SVM (Calibrated)",
     "best_confusion_matrix": [
       [
-        21269,
-        328
+        21239,
+        358
       ],
       [
-        286,
-        18205
+        317,
+        18174
       ]
     ],
     "models": [
       {
         "model": "Multinomial Naive Bayes",
-        "accuracy": 0.9563,
-        "precision": 0.9809,
-        "recall": 0.9232,
-        "f1": 0.9512,
-        "roc_auc": 0.994
+        "accuracy": 0.9528,
+        "precision": 0.9772,
+        "recall": 0.919,
+        "f1": 0.9472,
+        "roc_auc": 0.9931
       },
       {
         "model": "Logistic Regression",
-        "accuracy": 0.9809,
-        "precision": 0.9765,
-        "recall": 0.9823,
-        "f1": 0.9794,
-        "roc_auc": 0.9981
+        "accuracy": 0.98,
+        "precision": 0.9755,
+        "recall": 0.9812,
+        "f1": 0.9784,
+        "roc_auc": 0.9979
       },
       {
         "model": "Linear SVM (Calibrated)",
-        "accuracy": 0.9847,
-        "precision": 0.9823,
-        "recall": 0.9845,
-        "f1": 0.9834,
-        "roc_auc": 0.9986
+        "accuracy": 0.9832,
+        "precision": 0.9807,
+        "recall": 0.9829,
+        "f1": 0.9818,
+        "roc_auc": 0.9984
+      },
+      {
+        "model": "XGBoost",
+        "accuracy": 0.9572,
+        "precision": 0.9353,
+        "recall": 0.9746,
+        "f1": 0.9546,
+        "roc_auc": 0.9928
+      },
+      {
+        "model": "LightGBM",
+        "accuracy": 0.9728,
+        "precision": 0.9629,
+        "recall": 0.9789,
+        "f1": 0.9708,
+        "roc_auc": 0.9967
       }
     ]
   }

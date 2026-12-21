@@ -1,16 +1,20 @@
 """
 src/ml/train_email.py
-Train and compare 3 binary Email Phishing/Spam classifiers on emails_clean.csv (200,437 rows).
-Fits TF-IDF once on X_train (zero leakage), compares models, then saves winning Pipeline to email_model.pkl.
+Train and compare 5 top ML algorithms on Seven Phishing Email Datasets (200,437 rows).
+Fits TF-IDF once on X_train (zero leakage) and saves ONLY the winning model to email_model.pkl.
 """
 
 import json
+import warnings
 from pathlib import Path
+
+warnings.filterwarnings("ignore")
 
 import joblib
 import matplotlib.pyplot as plt
 import pandas as pd
 import seaborn as sns
+from lightgbm import LGBMClassifier
 from sklearn.calibration import CalibratedClassifierCV
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
@@ -26,6 +30,7 @@ from sklearn.model_selection import train_test_split
 from sklearn.naive_bayes import MultinomialNB
 from sklearn.pipeline import Pipeline
 from sklearn.svm import LinearSVC
+from xgboost import XGBClassifier
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA_PATH = ROOT / "output" / "emails_clean.csv"
@@ -38,8 +43,7 @@ FIG_DIR.mkdir(parents=True, exist_ok=True)
 def main():
     print("Loading clean Email dataset...", flush=True)
     df = pd.read_csv(DATA_PATH, usecols=["subject", "text", "label"], keep_default_na=False)
-    # Clip extreme outlier text length at 20,000 chars so vectorization stays fast & clean
-    X = (df["subject"].astype(str) + " " + df["text"].astype(str).str.slice(0, 20000)).str.strip()
+    X = (df["subject"].astype(str) + " " + df["text"].astype(str).str.slice(0, 10000)).str.strip()
     y = df["label"].astype(int)
     print("Shape:", df.shape, flush=True)
 
@@ -50,11 +54,11 @@ def main():
 
     print("Fitting TF-IDF vectorizer once on X_train...", flush=True)
     tfidf = TfidfVectorizer(
-        max_features=30000,
+        max_features=20000,
         ngram_range=(1, 2),
         sublinear_tf=True,
         stop_words="english",
-        min_df=3,
+        min_df=5,
     )
     X_train_vec = tfidf.fit_transform(X_train)
     X_test_vec = tfidf.transform(X_test)
@@ -67,6 +71,23 @@ def main():
         ),
         "Linear SVM (Calibrated)": CalibratedClassifierCV(
             LinearSVC(class_weight="balanced", random_state=42), cv=3
+        ),
+        "XGBoost": XGBClassifier(
+            n_estimators=120,
+            max_depth=6,
+            learning_rate=0.15,
+            tree_method="hist",
+            eval_metric="logloss",
+            n_jobs=-1,
+            random_state=42,
+        ),
+        "LightGBM": LGBMClassifier(
+            n_estimators=150,
+            num_leaves=31,
+            learning_rate=0.1,
+            n_jobs=-1,
+            random_state=42,
+            verbose=-1,
         ),
     }
 
@@ -103,7 +124,6 @@ def main():
     best_pipeline = Pipeline([("tfidf", tfidf), ("clf", best_clf)])
     joblib.dump(best_pipeline, ML_DIR / "email_model.pkl")
 
-    # Update metrics.json cleanly
     metrics_path = ML_DIR / "metrics.json"
     metrics = json.loads(metrics_path.read_text(encoding="utf-8")) if metrics_path.exists() else {}
     metrics["email"] = {
@@ -118,7 +138,6 @@ def main():
     }
     metrics_path.write_text(json.dumps(metrics, indent=2), encoding="utf-8")
 
-    # Plot 1: Confusion Matrix
     sns.set_theme(style="whitegrid")
     plt.figure(figsize=(5.5, 4.2))
     sns.heatmap(
@@ -133,19 +152,18 @@ def main():
     plt.savefig(FIG_DIR / "20_email_confusion_matrix.png", dpi=150)
     plt.close()
 
-    # Plot 2: Model Comparison
     res_df = pd.DataFrame(results)
-    res_df.plot(x="model", y=["accuracy", "precision", "recall", "f1"], kind="bar", figsize=(7.5, 4.2))
+    res_df.plot(x="model", y=["accuracy", "precision", "recall", "f1"], kind="bar", figsize=(8.5, 4.4))
     plt.ylim(0.85, 1.01)
-    plt.title("Email Phishing Model Comparison (Test Set)")
+    plt.title("Email Phishing — 5-Algorithm Comparison (Test Set)")
     plt.ylabel("Score")
-    plt.xticks(rotation=12)
+    plt.xticks(rotation=15)
     plt.legend(loc="lower right")
     plt.tight_layout()
     plt.savefig(FIG_DIR / "21_email_model_comparison.png", dpi=150)
     plt.close()
 
-    print("Saved email_model.pkl, metrics.json, and Email evaluation plots.", flush=True)
+    print("Saved winning email_model.pkl, metrics.json, and Email plots.", flush=True)
 
 
 if __name__ == "__main__":

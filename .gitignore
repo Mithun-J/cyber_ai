@@ -4,11 +4,8 @@ __pycache__/
 .vscode/
 *.part
 *.log
+.env
 
 # Large local datasets (keep local only)
 raw_data/
 output/*.csv
-
-# Local backup fraud previews (not part of active URL + Email app)
-output/previews/fraud_preview_1000.csv
-output/raw_previews/raw_creditcard_1000.csv

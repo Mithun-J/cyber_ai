@@ -5,54 +5,51 @@
 
 ---
 
-## Project Structure (Minimal, Complete & End-to-End)
+## Project Structure (URL + Email Only)
 
 ```
 CyberShield-AI/
 │
-├── app.py                            <- Minimal Flask server (URL Scanner + Email Scanner + Live Metrics)
-├── requirements.txt                  <- Python dependencies
+├── app.py                            <- Minimal Flask server (3-tier risk: Safe / Suspicious / High Risk)
+├── requirements.txt                  <- Active Python dependencies
+├── .gitignore                        <- Ignores large datasets, caches & logs
 ├── raw_data/
 │   ├── url/                          <- PhiUSIIL (235,795) + MURL V2 (783,705)
-│   ├── email/                        <- Seven Phishing Email Parquet splits (203,017)
-│   └── financial_fraud/              <- [BACKUP ONLY] ULB Credit Card Fraud (not active)
+│   └── email/                        <- Seven Phishing Email Parquet splits (203,017)
 ├── output/
-│   ├── urls_phiusiil_clean.csv       <- 235,370 x 57 (EDA + bias audit)
-│   ├── urls_murl_clean.csv           <- 783,702 x 4 (URL model training source)
-│   ├── urls_merged_binary_clean.csv  <- 1,017,906 x 3
-│   ├── emails_clean.csv              <- 200,437 x 7 (Email model training source)
-│   ├── previews/ & raw_previews/     <- 1,000-row lightweight CSV previews
-│   └── ml_data/                      <- url_model.pkl, email_model.pkl, metrics.json
+│   ├── urls_phiusiil_clean.csv       <- 235,370 x 57
+│   ├── urls_murl_clean.csv           <- 783,702 x 4
+│   ├── urls_merged_binary_clean.csv  <- 1,017,906 x 3 (URL training source)
+│   ├── emails_clean.csv              <- 200,437 x 7 (Email training source)
+│   ├── previews/                     <- Only trained clean previews (urls_merged & emails)
+│   ├── raw_previews/                 <- All 3 raw dataset previews (phiusiil, murl_v2, email)
+│   └── ml_data/                      <- Winning models only (url_model.pkl, email_model.pkl, metrics.json)
 ├── src/
 │   ├── eda/                          <- 01_ETL_Pipeline.ipynb & 02_EDA_Analysis.ipynb
 │   └── ml/
-│       ├── url_features.py           <- Shared URL normalizer + 20 plain-English URL features
-│       ├── train_url.py              <- Trains & compares 3 URL classifiers (MURL V2 normalized)
-│       └── train_email.py            <- Trains & compares 3 Email classifiers (TF-IDF + Linear SVM)
+│       ├── url_features.py           <- Shared URL normalizer + 20 lexical URL clues
+│       ├── train_url.py              <- Compares 5 algorithms on Merged URLs -> saves best
+│       └── train_email.py            <- Compares 5 algorithms on Emails -> saves best
 ├── reports/
+│   ├── CyberShield_AI_Abstract.md    <- Markdown abstract source
 │   ├── docs/Team 4 Abstract.pdf      <- Abstract PDF
 │   └── figures/                      <- 16 EDA plots + 5 ML evaluation plots
 └── frontend/
     ├── index.html                    <- Clean URL / Email / Model Metrics web UI
-    └── assets/styles/main.css        <- Minimal responsive stylesheet
+    └── assets/styles/main.css        <- Minimal responsive stylesheet (3-tier risk colors)
 ```
 
 ---
 
+## Winning Models (Each Selected From 5 Algorithms)
+
+- **URL Model (`Merged: PhiUSIIL + MURL V2`, normalized):** **`XGBoost`** — **`17/18`** real-world unseen URLs (`83.83%` test Acc, `80.85%` F1, `91.81%` ROC-AUC).
+- **Email Model (`Seven Phishing Email Datasets`, `200,437` rows):** **`Linear SVM (Calibrated)`** — **`98.32%`** test Acc, **`98.18%`** F1, **`99.84%`** ROC-AUC.
+
 ## How to Run
 
 ```bash
-# 1. Train models (already run; models saved in output/ml_data/)
-python src/ml/train_url.py
-python src/ml/train_email.py
-
-# 2. Launch the web application
+pip install -r requirements.txt
 python app.py
 # Open: http://127.0.0.1:5000
 ```
-
-## Final Verified Test Metrics (`output/ml_data/metrics.json`)
-
-- **URL Model (`MURL V2` normalized, `250,000` stratified rows, `50,000` test):** **Linear SVM (Calibrated)** — Accuracy **`91.17%`**, Precision **`90.65%`**, Recall **`89.55%`**, F1 **`90.09%`**, ROC-AUC **`97.10%`**.
-  - *Key finding for viva:* Training raw `PhiUSIIL` URL strings hit `99.80%` only because `100%` of Safe rows start with `https://www.` and have zero `/` paths (it wrongly flagged `https://google.com` as phishing). Switching to normalized `MURL V2` fixed that shortcut bias (`https://google.com` and `https://www.google.com` both predict **Safe** at `3.2%` risk).
-- **Email Model (`Seven Phishing Email Datasets`, `200,437` rows, `40,088` test):** **Linear SVM (Calibrated)** — Accuracy **`98.47%`**, Precision **`98.23%`**, Recall **`98.45%`**, F1 **`98.34%`**, ROC-AUC **`99.86%`**.
