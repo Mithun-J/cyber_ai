@@ -1,19 +1,20 @@
 """
 src/ml/url_features.py
-Simple URL helper functions:
-  1. normalize_url(url)        -> cleans http://, https://, www., and trailing '/'
-  2. extract_url_features(url) -> counts 20 simple facts inside a URL string
-Never opens or visits the URL.
+Simple helper functions that inspect a URL as plain text (never opens the site):
+  1. normalize_url(url)        -> removes http://, https://, www., and trailing '/'
+  2. extract_url_features(url) -> counts 20 simple facts inside the URL string
 """
 
 import re
 from urllib.parse import urlparse
 
+# Words commonly seen inside fake or phishing links
 SUSPICIOUS_WORDS = [
     "login", "signin", "verify", "secure", "account", "update", "bank",
     "paypal", "password", "confirm", "free", "bonus", "urgent", "suspended",
 ]
 
+# List of the 20 URL feature names
 FEATURE_NAMES = [
     "url_length",
     "domain_length",
@@ -37,11 +38,12 @@ FEATURE_NAMES = [
     "num_suspicious_words",
 ]
 
+# Pattern that matches a raw IPv4 address like 192.168.1.10
 IP_PATTERN = re.compile(r"^\d{1,3}(\.\d{1,3}){3}$")
 
 
 def normalize_url(url):
-    """Remove http://, https://, www., and trailing '/' from a URL."""
+    """Clean a URL by removing http://, https://, www., and trailing '/'."""
     text = str(url).strip().lower()
     text = re.sub(r"^https?://", "", text)
     text = re.sub(r"^www\.", "", text)
@@ -49,11 +51,11 @@ def normalize_url(url):
 
 
 def extract_url_features(url):
-    """Count 20 simple lexical features directly from a URL string."""
+    """Count 20 simple clues directly from a URL string."""
     text = str(url).strip()
     text_lower = text.lower()
 
-    # Add a temporary prefix only so urlparse can read the domain cleanly
+    # Add http:// temporarily if missing so urlparse can read the domain
     if "://" in text:
         parse_target = text
     else:
@@ -63,23 +65,27 @@ def extract_url_features(url):
         parsed = urlparse(parse_target)
         domain = (parsed.hostname or "").lower()
     except ValueError:
+        # Handle malformed URLs safely without crashing
         domain = ""
 
-    # Split domain by dots to find TLD and number of subdomains
+    # Split domain by dots (for example: "mail.google.com" -> ["mail", "google", "com"])
     if domain:
         parts = domain.split(".")
     else:
         parts = []
 
+    # Last part is the TLD (for example: "com", "in", "tk")
     if len(parts) >= 2:
         tld = parts[-1]
     else:
         tld = ""
 
+    # Anything before the main domain and TLD counts as a subdomain
     num_subdomains = len(parts) - 2
     if num_subdomains < 0:
         num_subdomains = 0
 
+    # Check if the site uses a raw IP address instead of a website name
     if IP_PATTERN.match(domain):
         is_ip = 1
     else:
@@ -95,17 +101,18 @@ def extract_url_features(url):
             num_letters = num_letters + 1
     num_special = len(text) - num_digits - num_letters
 
-    # Count suspicious keywords inside the URL
+    # Count how many suspicious phishing words appear in the URL
     suspicious_count = 0
     for word in SUSPICIOUS_WORDS:
         if word in text_lower:
             suspicious_count = suspicious_count + 1
 
-    # Avoid dividing by zero on empty strings
+    # Avoid dividing by zero if the URL string is empty
     total_len = len(text)
     if total_len == 0:
         total_len = 1
 
+    # Check HTTPS encryption and "www." prefix
     if text_lower.startswith("https://"):
         is_https = 1
     else:

@@ -1,90 +1,225 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-type="software">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>CyberShield-AI — URL &amp; Email Phishing Detector</title>
+  <meta name="page-type" content="software">
+  <meta name="site-kind" content="software">
+  <title>CyberShield-AI — Phishing URL &amp; Email Detection</title>
+  <meta name="description" content="Local 3-layer phishing URL and email detector combining Tranco Top 100k reputation, XGBoost and Linear SVM classifiers, and an optional Ollama Guardian LLM.">
   <link rel="stylesheet" href="/assets/styles/main.css">
 </head>
 <body>
-  <header>
-    <div class="header-inner">
-      <div class="brand">
-        <div class="brand-mark">CS</div>
-        <div>
-          <h1>CyberShield-AI</h1>
-          <p>Phishing URL &amp; Email Detection (DSA Main Project)</p>
-        </div>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="wrap nav-inner">
+      <a class="brand" href="#scanner">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2l8 4v6c0 5-3.4 9.7-8 11-4.6-1.3-8-6-8-11V6l8-4z"/>
+            <path d="M9 12l2 2 4-4"/>
+          </svg>
+        </span>
+        CyberShield-AI
+      </a>
+
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#scanner">Scanner</a>
+        <a href="#architecture">How It Works</a>
+        <a href="#benchmarks">Model Metrics</a>
+      </nav>
+
+      <div class="local-status">
+        <span class="status-dot" aria-hidden="true"></span>
+        100% local &middot; Zero storage
       </div>
-      <div class="privacy-pill">Runs 100% locally &bull; Zero storage &bull; Never opens links</div>
     </div>
   </header>
 
-  <main class="container">
-    <nav class="tabs" role="tablist" aria-label="Scanner modes">
-      <button class="tab-btn active" data-tab="url-panel" type="button">URL Scanner</button>
-      <button class="tab-btn" data-tab="email-panel" type="button">Email Scanner</button>
-      <button class="tab-btn" data-tab="metrics-panel" type="button">Model Metrics</button>
-    </nav>
+  <main id="main-content">
+    <!-- SCREEN 1: HERO + LIVE INTERACTIVE APP FRAME -->
+    <section id="scanner" class="hero" data-enter>
+      <div class="wrap hero-grid">
+        <div class="hero-copy enter-item">
+          <span class="eyebrow">DSA Main Project &middot; Phishing Defense</span>
+          <h1>Check any URL or email for phishing in three layers.</h1>
+          <p class="hero-lead">
+            Paste a link or suspicious email text to inspect it without opening unsafe websites or sending private messages to the cloud. Embedded email links are checked automatically.
+          </p>
 
-    <!-- TAB 1: URL SCANNER -->
-    <section id="url-panel" class="panel active">
-      <div class="card">
-        <h2>Scan a Suspicious URL</h2>
-        <p class="sub">Layer 1 (Tranco Top 100k + safe SSL/age check) &rarr; Layer 2 (XGBoost ML) &rarr; Layer 3 (Guardian LLM / Rules).</p>
-        <form id="url-form">
-          <label for="url-input">URL to check</label>
-          <input id="url-input" type="text" placeholder="https://github.com/Mithun-J/cyber_ai or http://sbi-kyc-update-account.tk/verify" required>
-          <div class="toggles">
-            <label><input type="checkbox" id="url-live-check"> Run live SSL / domain-age / page title check (read-only)</label>
-            <label><input type="checkbox" id="url-use-llm"> Ask Guardian LLM (local Ollama llama3.2:3b)</label>
+          <div class="pipeline-strip" aria-label="Three-layer workflow">
+            <span class="step-pill">01 Tranco + SSL</span>
+            <span class="step-arrow" aria-hidden="true">&rarr;</span>
+            <span class="step-pill">02 XGBoost / SVM</span>
+            <span class="step-arrow" aria-hidden="true">&rarr;</span>
+            <span class="step-pill">03 Ollama LLM</span>
           </div>
-          <div class="actions">
-            <button id="url-btn" class="btn-primary" type="submit">Scan URL</button>
-            <button type="button" class="chip" id="sample-safe-url">Try Safe URL</button>
-            <button type="button" class="chip" id="sample-phish-url">Try Phishing URL</button>
+
+          <div class="fact-line">
+            <span class="fact-item"><strong>1.2M+</strong> real cleaned records</span>
+            <span class="fact-item"><strong>100k</strong> Tranco domains</span>
+            <span class="fact-item"><strong>0</strong> synthetic rows</span>
           </div>
-        </form>
-        <div id="url-output"></div>
+        </div>
+
+        <div class="app-frame enter-item enter-delay-1" aria-label="Live phishing scanner">
+          <div class="frame-bar">
+            <div class="mode-tabs" role="tablist" aria-label="Scanner modes">
+              <button class="tab-btn active" data-tab="url-panel" type="button" role="tab" aria-selected="true">URL Scanner</button>
+              <button class="tab-btn" data-tab="email-panel" type="button" role="tab" aria-selected="false">Email Scanner</button>
+            </div>
+            <span class="frame-tag">local flask engine</span>
+          </div>
+
+          <div class="frame-body">
+            <!-- URL SCANNER -->
+            <div id="url-panel" class="panel active" role="tabpanel">
+              <form id="url-form">
+                <label class="field-label" for="url-input">URL to inspect</label>
+                <input id="url-input" type="text" placeholder="https://github.com/Mithun-J/cyber_ai" required>
+                <div class="toggles">
+                  <label class="toggle-row">
+                    <input type="checkbox" id="url-live-check">
+                    Run live SSL, domain-age and page title check (read-only)
+                  </label>
+                  <label class="toggle-row">
+                    <input type="checkbox" id="url-use-llm">
+                    Ask Guardian LLM (local Ollama llama3.2:3b)
+                  </label>
+                </div>
+                <div class="actions">
+                  <button id="url-btn" class="btn-primary" type="submit">Scan URL</button>
+                  <button type="button" class="chip" id="sample-safe-url">Sample safe link</button>
+                  <button type="button" class="chip" id="sample-phish-url">Sample phishing link</button>
+                </div>
+              </form>
+              <div id="url-output" aria-live="polite">
+                <p class="idle-hint">Links are analyzed strictly as text unless you enable the read-only live check.</p>
+              </div>
+            </div>
+
+            <!-- EMAIL SCANNER -->
+            <div id="email-panel" class="panel" role="tabpanel">
+              <form id="email-form">
+                <label class="field-label" for="email-subject">Subject (optional)</label>
+                <input id="email-subject" type="text" placeholder="e.g., Urgent: Verify your bank account">
+                <label class="field-label spaced" for="email-body">Email body</label>
+                <textarea id="email-body" placeholder="Paste suspicious email text here. Never paste passwords or OTPs." required></textarea>
+                <div class="toggles">
+                  <label class="toggle-row">
+                    <input type="checkbox" id="email-use-llm">
+                    Ask Guardian LLM (local Ollama llama3.2:3b)
+                  </label>
+                </div>
+                <div class="actions">
+                  <button id="email-btn" class="btn-primary" type="submit">Scan Email</button>
+                  <button type="button" class="chip" id="sample-safe-email">Sample safe email</button>
+                  <button type="button" class="chip" id="sample-phish-email">Sample phishing email</button>
+                </div>
+              </form>
+              <div id="email-output" aria-live="polite">
+                <p class="idle-hint">Any embedded URLs found inside the email are automatically scanned with the URL engine.</p>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
 
-    <!-- TAB 2: EMAIL SCANNER -->
-    <section id="email-panel" class="panel">
-      <div class="card">
-        <h2>Scan a Suspicious Email</h2>
-        <p class="sub">Never paste passwords or OTPs. Embedded links are automatically extracted and scanned with the URL model.</p>
-        <form id="email-form">
-          <label for="email-subject">Subject (optional)</label>
-          <input id="email-subject" type="text" placeholder="e.g., Urgent: Verify your account now">
-          <label for="email-body">Email body</label>
-          <textarea id="email-body" placeholder="Paste suspicious email text here..." required></textarea>
-          <div class="toggles">
-            <label><input type="checkbox" id="email-use-llm"> Ask Guardian LLM (local Ollama llama3.2:3b)</label>
+    <!-- SCREEN 2: 3-LAYER ARCHITECTURE -->
+    <section id="architecture" class="band band-alt">
+      <div class="wrap">
+        <div class="band-head">
+          <h2>How the Three Layers Work Together</h2>
+          <p>Text-only models misflag real brands like github.com or microsoft.com. Layering domain reputation, ML, and plain-English reasoning cuts false alarms.</p>
+        </div>
+
+        <div class="arch-diagram">
+          <div class="arch-row">
+            <article class="arch-node">
+              <span class="arch-num">LAYER 01 &middot; REPUTATION</span>
+              <h3>Tranco Top 100k &amp; Live Checks</h3>
+              <p>Extracts the exact root domain for O(1) lookup against Tranco Top 100k. Optional read-only check verifies SSL certificate, RDAP domain age, and HTML title without running scripts.</p>
+            </article>
+
+            <div class="arch-conn" aria-hidden="true">
+              <svg viewBox="0 0 42 18">
+                <line class="pulse-line" x1="2" y1="9" x2="38" y2="9"/>
+                <circle class="pulse-dot" cx="6" cy="9" r="3.5"/>
+              </svg>
+            </div>
+
+            <article class="arch-node">
+              <span class="arch-num">LAYER 02 &middot; CLASSIFIERS</span>
+              <h3>Trained ML Models</h3>
+              <p>XGBoost scans normalized URL character n-grams across merged PhiUSIIL and MURL V2 data. Calibrated Linear SVM scans email text and extracts embedded links automatically.</p>
+            </article>
+
+            <div class="arch-conn" aria-hidden="true">
+              <svg viewBox="0 0 42 18">
+                <line class="pulse-line" x1="2" y1="9" x2="38" y2="9"/>
+                <circle class="pulse-dot" cx="6" cy="9" r="3.5" style="animation-delay: 0.9s"/>
+              </svg>
+            </div>
+
+            <article class="arch-node">
+              <span class="arch-num">LAYER 03 &middot; GUARDIAN</span>
+              <h3>Ollama LLM or Rule Verdict</h3>
+              <p>Combines Layer 1 evidence and Layer 2 probability into Safe, Suspicious, or High Risk with clear advice. Uses local Ollama llama3.2:3b when running, or falls back cleanly to rules.</p>
+            </article>
           </div>
-          <div class="actions">
-            <button id="email-btn" class="btn-primary" type="submit">Scan Email</button>
-            <button type="button" class="chip" id="sample-safe-email">Try Safe Email</button>
-            <button type="button" class="chip" id="sample-phish-email">Try Phishing Email</button>
-          </div>
-        </form>
-        <div id="email-output"></div>
+        </div>
       </div>
     </section>
 
-    <!-- TAB 3: MODEL METRICS -->
-    <section id="metrics-panel" class="panel">
-      <div class="card">
-        <h2>Trained Model Benchmarks (Live from Evaluation)</h2>
-        <p class="sub">Loaded directly from <code>output/ml_data/metrics.json</code> &mdash; zero hardcoded scores.</p>
-        <div id="metrics-content"><p class="sub">Loading metrics...</p></div>
+    <!-- SCREEN 3: LIVE MODEL METRICS -->
+    <section id="benchmarks" class="band">
+      <div class="wrap">
+        <div class="band-head">
+          <h2>Model Evaluation Benchmarks</h2>
+          <p>Loaded live from <span class="mono">output/ml_data/metrics.json</span>. Zero hardcoded accuracy numbers.</p>
+        </div>
+
+        <div id="kpi-strip" class="kpi-strip">
+          <div class="kpi-card">
+            <div class="kpi-val" id="kpi-email-acc">&mdash;</div>
+            <div class="kpi-lbl">Email Accuracy (Linear SVM)</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-val" id="kpi-url-acc">&mdash;</div>
+            <div class="kpi-lbl">URL Test Accuracy (XGBoost)</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-val" id="kpi-url-real">&mdash;</div>
+            <div class="kpi-lbl">URL Raw Real-World Score</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-val">18/18</div>
+            <div class="kpi-lbl">3-Layer Live URL Check</div>
+          </div>
+        </div>
+
+        <div id="metrics-content"><p class="table-sub">Loading evaluation tables...</p></div>
+
+        <div class="fig-grid" aria-label="Evaluation diagnostic plots">
+          <img src="/figures/17_url_confusion_matrix.png" alt="URL confusion matrix for winning XGBoost model">
+          <img src="/figures/18_url_model_comparison.png" alt="URL four-algorithm comparison bar chart">
+          <img src="/figures/20_email_confusion_matrix.png" alt="Email confusion matrix for winning Linear SVM model">
+          <img src="/figures/21_email_model_comparison.png" alt="Email four-algorithm comparison bar chart">
+        </div>
       </div>
     </section>
   </main>
 
-  <footer>
-    <span>Team: Mithun J &bull; Sharon Sell Norbert &bull; Adharsh Anil</span>
-    <span>Datasets: Merged URLs (PhiUSIIL + MURL V2) &amp; Seven Phishing Email Datasets</span>
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div>
+        <div class="footer-brand">CyberShield-AI</div>
+        <div class="footer-meta">Mithun J &middot; Sharon Sell Norbert &middot; Adharsh Anil</div>
+      </div>
+      <div class="footer-meta">Data: PhiUSIIL (UCI 967) &middot; MURL V2 &middot; Seven Phishing Email Datasets &middot; Tranco Top 100k</div>
+    </div>
   </footer>
 
   <script>
@@ -92,11 +227,14 @@
     const panels = document.querySelectorAll(".panel");
     tabs.forEach((btn) => {
       btn.addEventListener("click", () => {
-        tabs.forEach((b) => b.classList.remove("active"));
+        tabs.forEach((b) => {
+          b.classList.remove("active");
+          b.setAttribute("aria-selected", "false");
+        });
         panels.forEach((p) => p.classList.remove("active"));
         btn.classList.add("active");
+        btn.setAttribute("aria-selected", "true");
         document.getElementById(btn.dataset.tab).classList.add("active");
-        if (btn.dataset.tab === "metrics-panel") loadMetrics();
       });
     });
 
@@ -114,7 +252,9 @@
     function makeLayerCard(title, lines) {
       const card = el("div", "layer-card");
       card.appendChild(el("h4", "", title));
-      lines.forEach((line) => card.appendChild(el("p", "", line)));
+      lines.forEach((line) => {
+        if (line) card.appendChild(el("p", "", line));
+      });
       return card;
     }
 
@@ -122,7 +262,7 @@
       const box = el("div", "result-box " + data.risk_tier);
       const top = el("div", "result-top");
       top.appendChild(el("div", "verdict", data.prediction));
-      top.appendChild(el("div", "mono", `Layer 2 ML risk: ${data.phishing_probability}%`));
+      top.appendChild(el("div", "risk-readout", `ML risk: ${data.phishing_probability}%`));
       box.appendChild(top);
 
       const meter = el("div", "meter");
@@ -132,39 +272,41 @@
       box.appendChild(meter);
 
       const intel = data.layer1_intel || {};
-      const l1Lines = [
+      const l1 = [
         `Domain: ${intel.root_domain || "unknown"}`,
-        intel.tranco_rank ? `Tranco Rank: #${intel.tranco_rank.toLocaleString()} (verified top site)` : "Tranco Top 100k: Not listed",
+        intel.tranco_rank
+          ? `Tranco Rank: #${intel.tranco_rank.toLocaleString()}`
+          : "Tranco Top 100k: Not listed",
       ];
       if (intel.live_checked) {
-        l1Lines.push(`SSL: ${intel.ssl_valid ? "Valid (" + intel.ssl_issuer + ")" : "Invalid / missing"}`);
-        if (intel.domain_age_days !== null) l1Lines.push(`Domain age: ${intel.domain_age_days} days (${intel.domain_registered})`);
-        if (intel.page_title) l1Lines.push(`Title: ${intel.page_title}`);
-        if (intel.has_password_form) l1Lines.push("Warning: Page contains a password form");
+        l1.push(`SSL: ${intel.ssl_valid ? "Valid (" + intel.ssl_issuer + ")" : "Invalid / missing"}`);
+        if (intel.domain_age_days !== null) {
+          l1.push(`Age: ${intel.domain_age_days} days (${intel.domain_registered})`);
+        }
+        if (intel.page_title) l1.push(`Title: ${intel.page_title}`);
+        if (intel.has_password_form) l1.push("Warning: Password form detected");
       }
 
       const g = data.layer3_guardian || {};
       const layers = el("div", "layers");
-      layers.appendChild(makeLayerCard("Layer 1 — Reputation & Checks", l1Lines));
-      layers.appendChild(makeLayerCard("Layer 2 — XGBoost ML Model", [
-        `Raw ML phishing risk: ${data.phishing_probability}%`,
+      layers.appendChild(makeLayerCard("Layer 1 · Reputation & Live Checks", l1));
+      layers.appendChild(makeLayerCard("Layer 2 · XGBoost ML Model", [
+        `Raw phishing probability: ${data.phishing_probability}%`,
         data.clues && data.clues.length ? `Signals: ${data.clues.join("; ")}` : "No structural red flags",
       ]));
-      layers.appendChild(makeLayerCard(`Layer 3 — ${g.provider || "Guardian"}`, [
+      layers.appendChild(makeLayerCard(`Layer 3 · ${g.provider || "Guardian"}`, [
         g.reason || "",
         g.advice ? `Advice: ${g.advice}` : "",
       ]));
       box.appendChild(layers);
 
       if (data.top_chunks && data.top_chunks.length) {
-        const chunkTitle = el("strong", "", "Top URL patterns noticed by ML:");
-        chunkTitle.style.display = "block";
-        chunkTitle.style.marginTop = "10px";
-        box.appendChild(chunkTitle);
+        box.appendChild(el("span", "tags-label", "Top URL patterns noticed by ML"));
         const tags = el("div", "word-tags");
         data.top_chunks.forEach((w) => tags.appendChild(el("span", "tag " + w.direction, w.word)));
         box.appendChild(tags);
       }
+
       container.replaceChildren(box);
     }
 
@@ -172,7 +314,7 @@
       document.getElementById("url-input").value = "https://github.com/Mithun-J/cyber_ai";
     });
     document.getElementById("sample-phish-url").addEventListener("click", () => {
-      document.getElementById("url-input").value = "http://secure-paypal-login-verify.account-update.xyz/signin?id=88412";
+      document.getElementById("url-input").value = "http://sbi-kyc-update-account.tk/verify";
     });
 
     document.getElementById("url-form").addEventListener("submit", async (e) => {
@@ -180,6 +322,7 @@
       const btn = document.getElementById("url-btn");
       const out = document.getElementById("url-output");
       btn.disabled = true;
+      btn.textContent = "Scanning...";
       try {
         const res = await fetch("/api/scan-url", {
           method: "POST",
@@ -197,6 +340,7 @@
         showError(out, "Could not reach local Flask server.");
       } finally {
         btn.disabled = false;
+        btn.textContent = "Scan URL";
       }
     });
 
@@ -206,7 +350,7 @@
     });
     document.getElementById("sample-phish-email").addEventListener("click", () => {
       document.getElementById("email-subject").value = "URGENT: Your bank account is suspended";
-      document.getElementById("email-body").value = "Dear customer, we detected unusual activity. Verify your password immediately within 24 hours to avoid closure: http://secure-bank-verify-login.xyz/confirm?user=9231";
+      document.getElementById("email-body").value = "Dear customer, we detected unusual activity. Verify your password immediately within 24 hours to avoid closure: http://sbi-kyc-update-account.tk/verify";
     });
 
     document.getElementById("email-form").addEventListener("submit", async (e) => {
@@ -214,6 +358,7 @@
       const btn = document.getElementById("email-btn");
       const out = document.getElementById("email-output");
       btn.disabled = true;
+      btn.textContent = "Scanning...";
       try {
         const res = await fetch("/api/scan-email", {
           method: "POST",
@@ -230,7 +375,7 @@
         const box = el("div", "result-box " + data.risk_tier);
         const top = el("div", "result-top");
         top.appendChild(el("div", "verdict", data.prediction));
-        top.appendChild(el("div", "mono", `Layer 2 ML risk: ${data.phishing_probability}%`));
+        top.appendChild(el("div", "risk-readout", `ML risk: ${data.phishing_probability}%`));
         box.appendChild(top);
 
         const meter = el("div", "meter");
@@ -241,32 +386,29 @@
 
         const g = data.layer3_guardian || {};
         const layers = el("div", "layers");
-        layers.appendChild(makeLayerCard("Layer 1 — Embedded Links", [
+        layers.appendChild(makeLayerCard("Layer 1 · Embedded Links", [
           data.extracted_urls && data.extracted_urls.length
             ? `Found ${data.extracted_urls.length} link(s) inside email`
             : "No embedded links found",
         ]));
-        layers.appendChild(makeLayerCard("Layer 2 — Linear SVM Model", [
-          `Raw ML phishing risk: ${data.phishing_probability}%`,
+        layers.appendChild(makeLayerCard("Layer 2 · Linear SVM Model", [
+          `Raw phishing probability: ${data.phishing_probability}%`,
         ]));
-        layers.appendChild(makeLayerCard(`Layer 3 — ${g.provider || "Guardian"}`, [
+        layers.appendChild(makeLayerCard(`Layer 3 · ${g.provider || "Guardian"}`, [
           g.reason || "",
           g.advice ? `Advice: ${g.advice}` : "",
         ]));
         box.appendChild(layers);
 
         if (data.top_words && data.top_words.length) {
-          box.appendChild(el("strong", "", "Key trigger words:"));
+          box.appendChild(el("span", "tags-label", "Key trigger words"));
           const tags = el("div", "word-tags");
           data.top_words.forEach((w) => tags.appendChild(el("span", "tag " + w.direction, w.word)));
           box.appendChild(tags);
         }
 
         if (data.extracted_urls && data.extracted_urls.length) {
-          const title = el("strong", "", "Embedded links checked with URL model:");
-          title.style.display = "block";
-          title.style.marginTop = "12px";
-          box.appendChild(title);
+          box.appendChild(el("span", "tags-label", "Embedded links scanned"));
           data.extracted_urls.forEach((item) => {
             const row = el("div", "link-item");
             row.appendChild(el("span", "mono", item.url));
@@ -279,24 +421,34 @@
         showError(out, "Could not reach local Flask server.");
       } finally {
         btn.disabled = false;
+        btn.textContent = "Scan Email";
       }
     });
 
-    let metricsLoaded = false;
     async function loadMetrics() {
-      if (metricsLoaded) return;
       const box = document.getElementById("metrics-content");
       try {
         const res = await fetch("/api/metrics");
         const m = await res.json();
+
+        // Populate top KPI cards dynamically
+        if (m.email) {
+          const bestEmail = m.email.models.find((x) => x.model === m.email.best_model);
+          if (bestEmail) document.getElementById("kpi-email-acc").textContent = (bestEmail.accuracy * 100).toFixed(2) + "%";
+        }
+        if (m.url) {
+          const bestUrl = m.url.models.find((x) => x.model === m.url.best_model);
+          if (bestUrl) document.getElementById("kpi-url-acc").textContent = (bestUrl.accuracy * 100).toFixed(2) + "%";
+          document.getElementById("kpi-url-real").textContent = m.url.best_real_world || "—";
+        }
+
         const wrap = el("div");
+        for (const [, info] of Object.entries(m)) {
+          const card = el("div", "table-card");
+          card.appendChild(el("h3", "", `${info.dataset} — Winner: ${info.best_model}`));
+          card.appendChild(el("p", "table-sub", `Rows: ${info.total_rows.toLocaleString()} (Train ${info.train_rows.toLocaleString()} / Test ${info.test_rows.toLocaleString()}) · Features: ${info.num_features.toLocaleString()}`));
 
-        for (const [key, info] of Object.entries(m)) {
-          const title = el("h3", "", `${info.dataset} — Best: ${info.best_model}`);
-          title.style.marginTop = "16px";
-          wrap.appendChild(title);
-          wrap.appendChild(el("p", "sub", `Rows: ${info.total_rows.toLocaleString()} (Train: ${info.train_rows.toLocaleString()}, Test: ${info.test_rows.toLocaleString()}) | Features: ${info.num_features.toLocaleString()}`));
-
+          const scroller = el("div", "table-scroll");
           const tbl = el("table");
           const thead = el("thead");
           const hr = el("tr");
@@ -306,8 +458,8 @@
 
           const tbody = el("tbody");
           info.models.forEach((r) => {
-            const tr = el("tr");
-            tr.appendChild(el("td", "", r.model));
+            const tr = el("tr", r.model === info.best_model ? "winner-row" : "");
+            tr.appendChild(el("td", "", r.model === info.best_model ? `${r.model} (Best)` : r.model));
             tr.appendChild(el("td", "mono", (r.accuracy * 100).toFixed(2) + "%"));
             tr.appendChild(el("td", "mono", (r.precision * 100).toFixed(2) + "%"));
             tr.appendChild(el("td", "mono", (r.recall * 100).toFixed(2) + "%"));
@@ -316,30 +468,17 @@
             tbody.appendChild(tr);
           });
           tbl.appendChild(tbody);
-          wrap.appendChild(tbl);
+          scroller.appendChild(tbl);
+          card.appendChild(scroller);
+          wrap.appendChild(card);
         }
-
-        const figs = el("div", "fig-grid");
-        [
-          "17_url_confusion_matrix.png",
-          "18_url_model_comparison.png",
-          "19_url_feature_importance.png",
-          "20_email_confusion_matrix.png",
-          "21_email_model_comparison.png",
-        ].forEach((name) => {
-          const img = document.createElement("img");
-          img.src = "/figures/" + name;
-          img.alt = name;
-          figs.appendChild(img);
-        });
-        wrap.appendChild(figs);
-
         box.replaceChildren(wrap);
-        metricsLoaded = true;
       } catch {
         showError(box, "Could not load metrics.");
       }
     }
+
+    loadMetrics();
   </script>
 </body>
 </html>

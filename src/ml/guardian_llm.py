@@ -1,22 +1,26 @@
 """
 src/ml/guardian_llm.py
 Layer 3: Final Verdict & Plain-English Explanation.
-  1. Uses local Ollama (llama3.2:3b) if running (free & private, zero API key needed).
-  2. Falls back to optional GITHUB_TOKEN (from environment variable only).
-  3. Always has a simple Rule Guardian fallback so the app never crashes.
+Fallback order (so the app works even with zero internet or API keys):
+  1. Start with a simple safety-first Rule Guardian verdict.
+  2. If the user checks "Ask Guardian LLM", try local Ollama (llama3.2:3b).
+  3. If Ollama is not running, optionally try GitHub Models (needs GITHUB_TOKEN env var).
 """
 
 import json
 import os
 import urllib.request
 
+# Local Ollama server address (free & private, no API key needed)
 OLLAMA_URL = "http://127.0.0.1:11434/api/chat"
 OLLAMA_MODEL = os.environ.get("OLLAMA_MODEL", "llama3.2:3b")
+
+# Optional cloud LLM endpoint (used only if GITHUB_TOKEN is set in environment)
 GITHUB_MODELS_URL = "https://models.inference.ai.azure.com/chat/completions"
 
 
 def _parse_json_reply(text):
-    """Find and parse the JSON object inside an LLM text reply."""
+    """Extract and parse the JSON object inside an LLM reply."""
     start = text.find("{")
     end = text.rfind("}")
     if start == -1 or end <= start:
@@ -31,7 +35,7 @@ def _parse_json_reply(text):
 
 
 def _call_ollama(prompt, timeout=12):
-    """Ask local Ollama LLM for a verdict, reason, and user advice."""
+    """Send Layer 1 + Layer 2 facts to local Ollama and get a JSON verdict back."""
     system_msg = (
         "You are CyberShield Guardian, a careful cybersecurity analyst. "
         "Given Layer 1 domain/live facts and Layer 2 ML score, return ONLY JSON: "
@@ -68,7 +72,7 @@ def _call_ollama(prompt, timeout=12):
 
 
 def _call_github_models(prompt, timeout=10):
-    """Optional cloud LLM call using GITHUB_TOKEN if the user sets it locally."""
+    """Optional cloud LLM call if GITHUB_TOKEN is set in your terminal."""
     token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
     if not token:
         return None
@@ -109,7 +113,7 @@ def _call_github_models(prompt, timeout=10):
 
 
 def _tier_from_verdict(verdict):
-    """Convert a verdict label into a CSS color tier: safe, warning, or danger."""
+    """Map a text verdict to a color tier: safe (green), warning (amber), danger (red)."""
     text = verdict.lower()
     if "high" in text or "malicious" in text or "phishing" in text:
         return "danger"
@@ -119,12 +123,12 @@ def _tier_from_verdict(verdict):
 
 
 def guardian_decide_url(url, intel, ml_prob_pct, feats, use_llm=False):
-    """Combine Layer 1 (reputation/live) + Layer 2 (ML score) + optional Layer 3 LLM."""
+    """Combine Layer 1 (reputation/live) + Layer 2 (ML score) + optional LLM for a URL."""
     rank = intel.get("tranco_rank")
     age_days = intel.get("domain_age_days")
     ssl_valid = intel.get("ssl_valid")
 
-    # Step 1: Simple safety-first rule decision
+    # Step 1: Simple rule-based safety decision
     if feats.get("is_domain_ip") == 1 or feats.get("num_at", 0) > 0:
         verdict = "High Risk / Malicious"
         tier = "danger"
@@ -158,7 +162,7 @@ def guardian_decide_url(url, intel, ml_prob_pct, feats, use_llm=False):
 
     provider = "Rule Guardian"
 
-    # Step 2: Optional LLM review when the user checks the box
+    # Step 2: Optional LLM review when the user checks "Ask Guardian LLM"
     if use_llm:
         prompt = (
             f"URL: {url}\n"
@@ -175,6 +179,7 @@ def guardian_decide_url(url, intel, ml_prob_pct, feats, use_llm=False):
             llm_res = _call_github_models(prompt)
 
         if llm_res:
+            # Never let the LLM downgrade a raw IP or very-new-domain danger to "Safe"
             is_hard_danger = (feats.get("is_domain_ip") == 1) or (age_days is not None and age_days < 30)
             llm_tier = _tier_from_verdict(llm_res["verdict"])
             if not (tier == "danger" and llm_tier == "safe" and is_hard_danger):
@@ -194,12 +199,14 @@ def guardian_decide_url(url, intel, ml_prob_pct, feats, use_llm=False):
 
 
 def guardian_decide_email(subject, body, ml_prob_pct, scanned_links, use_llm=False):
-    """Combine Layer 1 (embedded links) + Layer 2 (Email ML) + optional Layer 3 LLM."""
+    """Combine Layer 1 (embedded links) + Layer 2 (Email ML) + optional LLM for an email."""
+    # Count how many embedded links were marked high risk
     high_links = []
     for link_info in scanned_links:
         if link_info.get("risk_tier") == "danger":
             high_links.append(link_info)
 
+    # Step 1: Simple rule-based safety decision
     if len(high_links) > 0:
         verdict = "High Risk / Phishing"
         tier = "danger"
@@ -223,6 +230,7 @@ def guardian_decide_email(subject, body, ml_prob_pct, scanned_links, use_llm=Fal
 
     provider = "Rule Guardian"
 
+    # Step 2: Optional LLM review when the user checks "Ask Guardian LLM"
     if use_llm:
         link_summary = []
         for item in scanned_links:
@@ -239,6 +247,7 @@ def guardian_decide_email(subject, body, ml_prob_pct, scanned_links, use_llm=Fal
             llm_res = _call_github_models(prompt)
 
         if llm_res:
+            # Never let the LLM downgrade an email containing high-risk links to "Safe"
             llm_tier = _tier_from_verdict(llm_res["verdict"])
             if not (len(high_links) > 0 and llm_tier == "safe"):
                 verdict = llm_res["verdict"]
