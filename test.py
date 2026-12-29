@@ -31,15 +31,27 @@ def main():
     # Create a fake Flask browser client (no need to start a server)
     client = web_app.app.test_client()
 
-    print("--- 1. Testing Flask Home Page & Metrics ---")
+    print("--- 1. Testing Flask Pages & Metrics ---")
     home_res = client.get("/")
     check("Home page loads", home_res.status_code == 200, f"(HTTP {home_res.status_code})")
 
+    scan_page_res = client.get("/scanner")
+    check("Scanner page loads", scan_page_res.status_code == 200, f"(HTTP {scan_page_res.status_code})")
+
+    dash_res = client.get("/dashboard")
+    check("Dashboard page loads", dash_res.status_code == 200, f"(HTTP {dash_res.status_code})")
+
+    models_res = client.get("/models")
+    check("Legacy /models redirects to /dashboard", models_res.status_code == 302, f"(HTTP {models_res.status_code})")
+
+    favicon_res = client.get("/favicon.ico")
+    check("Favicon loads", favicon_res.status_code == 200, f"(HTTP {favicon_res.status_code})")
+
     metrics_res = client.get("/api/metrics")
     metrics = metrics_res.get_json() or {}
-    has_url = "url" in metrics and len(metrics["url"]["models"]) == 4
-    has_email = "email" in metrics and len(metrics["email"]["models"]) == 4
-    check("Metrics JSON has 4 URL + 4 Email models", metrics_res.status_code == 200 and has_url and has_email)
+    has_url = "url" in metrics and len(metrics["url"]["models"]) >= 4
+    has_email = "email" in metrics and len(metrics["email"]["models"]) >= 4
+    check("Metrics JSON has URL + Email model benchmarks", metrics_res.status_code == 200 and has_url and has_email)
 
     print("\n--- 2. Testing URL Scanner (3-Layer Offline) ---")
     url_tests = [

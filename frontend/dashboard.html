@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard &amp; Models — CyberShield-AI</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/img/favicon.svg" />
+  <link rel="alternate icon" href="/assets/img/favicon.ico" />
+  <link rel="stylesheet" href="/assets/styles/main.css" />
+  <script src="/assets/js/theme-neural.js"></script>
+</head>
+<body>
+  <canvas id="neural-bg" aria-hidden="true"></canvas>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="/">
+        <span class="brand-mark">
+          <img class="brand-logo" src="/assets/img/logo.svg" alt="CyberShield-AI logo" width="36" height="36" />
+        </span>
+        <span class="brand-word">CyberShield<span>-AI</span></span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a class="nav-link" href="/">Home</a>
+        <a class="nav-link" href="/scanner">Scanner</a>
+        <a class="nav-link active" href="/dashboard" aria-current="page">Dashboard</a>
+      </nav>
+
+      <div class="header-actions">
+        <button id="theme-toggle-btn" class="theme-toggle" type="button" aria-label="Switch to light theme">
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" stroke-linecap="round" />
+          </svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none;">
+            <path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" stroke-linejoin="round" />
+          </svg>
+          <span class="theme-label">Light</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-section">
+    <div class="container">
+      <div class="page-head">
+        <div>
+          <div class="page-eyebrow">DSA Evaluation &amp; Telemetry</div>
+          <h1 class="page-title">Dashboard &amp; Top 3 Models</h1>
+          <p class="page-sub">
+            Dataset splits, leakage controls, Top 3 classifiers, GridSearchCV tuning, confusion matrices, EDA plots, and local scan history.
+          </p>
+        </div>
+        <a class="btn-primary" href="/scanner">Run New Scan</a>
+      </div>
+
+      <!-- 1. KPI Strip -->
+      <div class="kpi-strip">
+        <div class="kpi-tile">
+          <div class="kpi-label">URL Dataset</div>
+          <div id="kpi-url-rows" class="kpi-val">—</div>
+          <div class="kpi-note">PhiUSIIL cleaned rows</div>
+        </div>
+        <div class="kpi-tile">
+          <div class="kpi-label">Email Dataset</div>
+          <div id="kpi-email-rows" class="kpi-val">—</div>
+          <div class="kpi-note">Seven Email Datasets</div>
+        </div>
+        <div class="kpi-tile">
+          <div class="kpi-label">URL Features</div>
+          <div id="kpi-url-feats" class="kpi-val">—</div>
+          <div class="kpi-note">49 scaled numeric + OHE TLD</div>
+        </div>
+        <div class="kpi-tile">
+          <div class="kpi-label">Email Features</div>
+          <div id="kpi-email-feats" class="kpi-val">—</div>
+          <div class="kpi-note">20k TF-IDF + OHE urls</div>
+        </div>
+      </div>
+
+      <!-- Winner Gauges -->
+      <div class="gauge-grid">
+        <div id="gauge-url"></div>
+        <div id="gauge-email"></div>
+      </div>
+
+      <!-- 3. Dataset Splits, One-Hot Encoding & Leakage Control -->
+      <div class="dash-grid-2">
+        <section class="panel-card">
+          <h3>URL Dataset &amp; Split (PhiUSIIL)</h3>
+          <p class="table-sub">Target: <span class="mono">is_malicious</span> (0 = Safe, 1 = Phishing)</p>
+          <div id="url-meta-kv" class="meta-kv"></div>
+          <div id="url-sanity-bar" class="sanity-bar hidden"></div>
+        </section>
+
+        <section class="panel-card">
+          <h3>Email Dataset &amp; Split (7 Sources)</h3>
+          <p class="table-sub">Target: <span class="mono">label</span> (0 = Safe, 1 = Phishing/Spam)</p>
+          <div id="email-meta-kv" class="meta-kv"></div>
+        </section>
+      </div>
+
+      <!-- 4. Top 3 Model Comparison Bars -->
+      <div class="dash-grid-2">
+        <section class="panel-card">
+          <h3>URL Top 3 Comparison</h3>
+          <p class="table-sub">Ranked by selected metric · LightGBM winner</p>
+          <div id="url-metric-pills" class="metric-pills" role="group" aria-label="URL chart metric">
+            <button class="pill-btn active" type="button" data-metric="accuracy">Accuracy</button>
+            <button class="pill-btn" type="button" data-metric="f1">F1-Score</button>
+            <button class="pill-btn" type="button" data-metric="roc_auc">ROC-AUC</button>
+            <button class="pill-btn" type="button" data-metric="precision">Precision</button>
+            <button class="pill-btn" type="button" data-metric="recall">Recall</button>
+          </div>
+          <div id="url-bar-chart"></div>
+        </section>
+
+        <section class="panel-card">
+          <h3>Email Top 3 Comparison</h3>
+          <p class="table-sub">Ranked by selected metric · Linear SVM winner</p>
+          <div id="email-metric-pills" class="metric-pills" role="group" aria-label="Email chart metric">
+            <button class="pill-btn active" type="button" data-metric="accuracy">Accuracy</button>
+            <button class="pill-btn" type="button" data-metric="f1">F1-Score</button>
+            <button class="pill-btn" type="button" data-metric="roc_auc">ROC-AUC</button>
+            <button class="pill-btn" type="button" data-metric="precision">Precision</button>
+            <button class="pill-btn" type="button" data-metric="recall">Recall</button>
+          </div>
+          <div id="email-bar-chart"></div>
+        </section>
+      </div>
+
+      <!-- 5. Top 3 Exact Metrics Tables (Full Width) -->
+      <div class="models-stack">
+        <section class="panel-card">
+          <h3>URL Top 3 Exact Metrics</h3>
+          <p id="url-tune-note" class="table-sub mono">Loading GridSearchCV parameters...</p>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Model</th>
+                  <th class="num-col">Accuracy</th>
+                  <th class="num-col">Precision</th>
+                  <th class="num-col">Recall</th>
+                  <th class="num-col">F1</th>
+                  <th class="num-col">ROC-AUC</th>
+                </tr>
+              </thead>
+              <tbody id="url-top3-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="panel-card">
+          <h3>Email Top 3 Exact Metrics</h3>
+          <p id="email-tune-note" class="table-sub mono">Loading GridSearchCV parameters...</p>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Model</th>
+                  <th class="num-col">Accuracy</th>
+                  <th class="num-col">Precision</th>
+                  <th class="num-col">Recall</th>
+                  <th class="num-col">F1</th>
+                  <th class="num-col">ROC-AUC</th>
+                </tr>
+              </thead>
+              <tbody id="email-top3-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <!-- 6. GridSearchCV Tuning Cards -->
+      <div class="dash-grid-2">
+        <div id="tune-url"></div>
+        <div id="tune-email"></div>
+      </div>
+
+      <!-- 7. Confusion Matrices -->
+      <div class="dash-grid-2">
+        <section class="panel-card">
+          <h3>URL Confusion Matrix</h3>
+          <p class="table-sub">LightGBM on held-out PhiUSIIL test split (47,074 rows)</p>
+          <div id="cm-url"></div>
+        </section>
+        <section class="panel-card">
+          <h3>Email Confusion Matrix</h3>
+          <p class="table-sub">Linear SVM (Calibrated) on held-out test split (40,088 rows)</p>
+          <div id="cm-email"></div>
+        </section>
+      </div>
+
+      <!-- Essential EDA & Feature Insight Plots -->
+      <section id="eda" class="eda-section">
+        <div class="section-mini-head">
+          <h3>Feature Importance &amp; Correlation Heatmaps</h3>
+          <p class="table-sub">Key diagnostic figures from training and EDA (no duplicate confusion-matrix PNGs).</p>
+        </div>
+        <div class="fig-grid-3">
+          <figure class="fig-card">
+            <img src="/figures/19_url_feature_importance.png" alt="Top 12 PhiUSIIL features for LightGBM" loading="lazy" />
+            <figcaption class="fig-label">Top URL Features (LightGBM)</figcaption>
+          </figure>
+          <figure class="fig-card">
+            <img src="/figures/06_phiusiil_heatmap.png" alt="PhiUSIIL numeric correlation heatmap" loading="lazy" />
+            <figcaption class="fig-label">PhiUSIIL Correlation Heatmap</figcaption>
+          </figure>
+          <figure class="fig-card">
+            <img src="/figures/12_email_heatmap.png" alt="Email numeric correlation heatmap" loading="lazy" />
+            <figcaption class="fig-label">Email Correlation Heatmap</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <!-- 10. Local Scan History -->
+      <section id="history" class="panel-card">
+        <h3>Recent Local Scan History</h3>
+        <p class="table-sub">Stored only in this browser via localStorage (never sent to any server).</p>
+        <div class="history-controls">
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <input id="history-search" class="field-input history-search" type="search" placeholder="Search URL, subject, verdict..." />
+            <div id="history-filters" class="metric-pills" style="margin-top:0;">
+              <button class="pill-btn active" type="button" data-filter="all">All</button>
+              <button class="pill-btn" type="button" data-filter="URL">URL</button>
+              <button class="pill-btn" type="button" data-filter="Email">Email</button>
+              <button class="pill-btn" type="button" data-filter="danger">Phishing</button>
+            </div>
+          </div>
+          <button id="clear-history-btn" class="btn-danger-ghost" type="button">Clear History</button>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Type</th>
+                <th>Target</th>
+                <th>Verdict</th>
+                <th class="num-col">ML Risk</th>
+                <th>Guardian</th>
+              </tr>
+            </thead>
+            <tbody id="history-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>CyberShield-AI · Unified DSA Dashboard &amp; Models</span>
+      <span class="mono">Top 3 models per dataset · Live /api/metrics</span>
+    </div>
+  </footer>
+
+  <script src="/assets/js/charts.js"></script>
+  <script>
+    (function initDashboard() {
+      let metricsData = null;
+      let historyFilter = "all";
+
+      function el(tag, className, text) {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text !== undefined && text !== null) node.textContent = String(text);
+        return node;
+      }
+
+      function renderMetaKv(container, rows) {
+        container.replaceChildren(
+          ...rows.map(([label, value]) => {
+            const item = el("div", "meta-row");
+            item.appendChild(el("span", "meta-k", label));
+            item.appendChild(el("span", "meta-v mono", value));
+            return item;
+          })
+        );
+      }
+
+      function fillTop3Table(tbodyId, models, bestName) {
+        const tbody = document.getElementById(tbodyId);
+        const top3 = window.topThreeModels(models, "accuracy");
+        const rows = top3.map((m, idx) => {
+          const isBest = m.model === bestName || idx === 0;
+          const tr = el("tr", isBest ? "is-best" : "");
+          const nameTd = el("td");
+          nameTd.appendChild(document.createTextNode(`#${idx + 1} ${m.model} `));
+          if (m.model === bestName) {
+            nameTd.appendChild(el("span", "best-mark", "BEST"));
+          }
+          tr.appendChild(nameTd);
+          ["accuracy", "precision", "recall", "f1", "roc_auc"].forEach((k) => {
+            tr.appendChild(el("td", "num-col mono", (Number(m[k] || 0) * 100).toFixed(2) + "%"));
+          });
+          return tr;
+        });
+        tbody.replaceChildren(...rows);
+      }
+
+      function renderHistory() {
+        const tbody = document.getElementById("history-tbody");
+        const query = document.getElementById("history-search").value.trim().toLowerCase();
+        const items = window.CyberHistory ? window.CyberHistory.load() : [];
+
+        const filtered = items.filter((item) => {
+          if (historyFilter === "URL" && item.type !== "URL") return false;
+          if (historyFilter === "Email" && item.type !== "Email") return false;
+          if (historyFilter === "danger" && item.risk_tier !== "danger") return false;
+          if (query) {
+            const hay = (item.target + " " + item.prediction + " " + item.provider).toLowerCase();
+            if (!hay.includes(query)) return false;
+          }
+          return true;
+        });
+
+        if (!filtered.length) {
+          const tr = el("tr");
+          const td = el("td", "table-sub", items.length ? "No matching scans." : "No scans recorded yet. Visit Scanner to run your first check.");
+          td.colSpan = 6;
+          tr.appendChild(td);
+          tbody.replaceChildren(tr);
+          return;
+        }
+
+        const rows = filtered.map((item) => {
+          const tr = el("tr");
+          tr.appendChild(el("td", "mono", item.time || "—"));
+          tr.appendChild(el("td", "", item.type || "—"));
+          tr.appendChild(el("td", "mono", (item.target || "—").slice(0, 48)));
+          const chipClass = item.risk_tier === "danger" ? "bad" : (item.risk_tier === "warning" || item.risk_tier === "warn") ? "warn" : "ok";
+          const vtd = el("td");
+          vtd.appendChild(el("span", "chip-tag " + chipClass, item.prediction || "—"));
+          tr.appendChild(vtd);
+          tr.appendChild(el("td", "num-col mono", Number(item.prob || 0).toFixed(1) + "%"));
+          tr.appendChild(el("td", "", item.provider || "Rule Guardian"));
+          return tr;
+        });
+        tbody.replaceChildren(...rows);
+      }
+
+      function wireMetricPills(groupId, renderFn) {
+        const group = document.getElementById(groupId);
+        group.querySelectorAll(".pill-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            group.querySelectorAll(".pill-btn").forEach((b) => b.classList.remove("active"));
+            btn.classList.add("active");
+            if (metricsData) renderFn(btn.dataset.metric);
+          });
+        });
+      }
+
+      fetch("/api/metrics")
+        .then((r) => r.json())
+        .then((metrics) => {
+          metricsData = metrics;
+          const u = metrics.url || {};
+          const e = metrics.email || {};
+
+          // KPI Strip
+          document.getElementById("kpi-url-rows").textContent = Number(u.total_rows || 0).toLocaleString();
+          document.getElementById("kpi-email-rows").textContent = Number(e.total_rows || 0).toLocaleString();
+          document.getElementById("kpi-url-feats").textContent = Number(u.num_features || 0).toLocaleString();
+          document.getElementById("kpi-email-feats").textContent = Number(e.num_features || 0).toLocaleString();
+
+          // Gauges
+          const uAcc = Number(u.best_accuracy || 0) * 100;
+          const eAcc = Number(e.best_accuracy || 0) * 100;
+
+          window.renderDonutGauge(document.getElementById("gauge-url"), uAcc, "URL Winner · LightGBM", "PhiUSIIL 47,074 test rows", "accent");
+          window.renderDonutGauge(document.getElementById("gauge-email"), eAcc, "Email Winner · Linear SVM", "Tuned C=0.5 · 40,088 test rows", "safe");
+
+          // Dataset Splits & Leakage Control
+          renderMetaKv(document.getElementById("url-meta-kv"), [
+            ["Train / Test (80/20)", `${Number(u.train_rows || 0).toLocaleString()} / ${Number(u.test_rows || 0).toLocaleString()}`],
+            ["Raw Columns", String(u.raw_columns || 0)],
+            ["One-Hot Encoded", (u.one_hot_columns || []).join(", ") || "—"],
+            ["Dropped Leakage / ID", (u.dropped_columns || []).join(", ") || "—"],
+          ]);
+
+          if (u.url_lexical_only_check) {
+            const lx = u.url_lexical_only_check;
+            const bar = document.getElementById("url-sanity-bar");
+            bar.replaceChildren(
+              el("strong", "", "Lexical-only check (no HTML / IsHTTPS): "),
+              el("span", "mono", `${(lx.accuracy * 100).toFixed(2)}% Acc · ${(lx.f1 * 100).toFixed(2)}% F1 · ${(lx.roc_auc * 100).toFixed(2)}% AUC (${lx.num_features} features)`)
+            );
+            bar.classList.remove("hidden");
+          }
+
+          renderMetaKv(document.getElementById("email-meta-kv"), [
+            ["Train / Test (80/20)", `${Number(e.train_rows || 0).toLocaleString()} / ${Number(e.test_rows || 0).toLocaleString()}`],
+            ["Vectorizer", "TF-IDF (20,000 word features)"],
+            ["One-Hot Encoded", (e.one_hot_columns || []).join(", ") || "—"],
+            ["Excluded Leakage", (e.excluded_leakage_columns || []).join(", ") || "—"],
+          ]);
+
+          // Top 3 Bars
+          window.renderModelBarChart(document.getElementById("url-bar-chart"), u.models, u.best_model, "accuracy");
+          window.renderModelBarChart(document.getElementById("email-bar-chart"), e.models, e.best_model, "accuracy");
+
+          // Top 3 Tables + Best CV F1
+          fillTop3Table("url-top3-tbody", u.models, u.best_model);
+          fillTop3Table("email-top3-tbody", e.models, e.best_model);
+
+          const uTune = u.hyperparameter_tuning || {};
+          const uParams = Object.entries(uTune.best_params || {}).map(([k, v]) => `${k}=${v}`).join(", ");
+          document.getElementById("url-tune-note").textContent =
+            `${uTune.method || "GridSearchCV"} · ${uParams || "default"} · Best CV F1: ${(Number(uTune.best_cv_f1 || 0) * 100).toFixed(2)}%`;
+
+          const eTune = e.hyperparameter_tuning || {};
+          const eParams = Object.entries(eTune.best_params || {}).map(([k, v]) => `${k}=${v}`).join(", ");
+          document.getElementById("email-tune-note").textContent =
+            `${eTune.method || "GridSearchCV"} · ${eParams || "default"} · Best CV F1: ${(Number(eTune.best_cv_f1 || 0) * 100).toFixed(2)}%`;
+
+          // Tuning Cards
+          window.renderTuningCard(document.getElementById("tune-url"), "URL Tuning · LightGBM", u.hyperparameter_tuning);
+          window.renderTuningCard(document.getElementById("tune-email"), "Email Tuning · Linear SVM", e.hyperparameter_tuning);
+
+          // Confusion Matrices
+          window.renderConfusionMatrix(document.getElementById("cm-url"), u.best_confusion_matrix, "Safe", "Phishing");
+          window.renderConfusionMatrix(document.getElementById("cm-email"), e.best_confusion_matrix, "Safe", "Phishing");
+        })
+        .catch(() => {
+          document.getElementById("gauge-url").replaceChildren(el("p", "err-banner", "Failed to load /api/metrics."));
+        });
+
+      wireMetricPills("url-metric-pills", (metric) => {
+        window.renderModelBarChart(document.getElementById("url-bar-chart"), metricsData.url.models, metricsData.url.best_model, metric);
+      });
+      wireMetricPills("email-metric-pills", (metric) => {
+        window.renderModelBarChart(document.getElementById("email-bar-chart"), metricsData.email.models, metricsData.email.best_model, metric);
+      });
+
+      document.getElementById("history-search").addEventListener("input", renderHistory);
+      document.getElementById("history-filters").querySelectorAll(".pill-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.getElementById("history-filters").querySelectorAll(".pill-btn").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          historyFilter = btn.dataset.filter;
+          renderHistory();
+        });
+      });
+      document.getElementById("clear-history-btn").addEventListener("click", () => {
+        if (window.CyberHistory) window.CyberHistory.clear();
+        renderHistory();
+      });
+
+      renderHistory();
+    })();
+  </script>
+</body>
+</html>

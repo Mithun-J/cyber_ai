@@ -1,8 +1,10 @@
 """
 app.py
 Simple Flask web server for CyberShield-AI (URL + Email Phishing Detection).
-  - Layer 1 (src/ml/url_intel.py): Tranco Top 100k + optional live SSL/RDAP/title check
-  - Layer 2 (output/ml_data/*.pkl): Trained ML models (XGBoost URL, Linear SVM Email)
+  - Layer 1 (src/ml/url_intel.py): Tranco Top 100k + optional safe SSL/RDAP/HTML check
+  - Layer 2 (output/ml_data/*.pkl): Winning ML models with One-Hot Encoding:
+      * URL   : LightGBM (url_model_phiusiil.pkl, PhiUSIIL 57 cols -> 49 numeric + OHE TLD)
+      * Email : Linear SVM (email_model_ohe.pkl, TF-IDF + OHE urls flag)
   - Layer 3 (src/ml/guardian_llm.py): Plain-English verdict (Ollama or Rule fallback)
 Run with: python app.py
 """
@@ -12,10 +14,11 @@ import re
 from pathlib import Path
 
 import joblib
-from flask import Flask, jsonify, render_template, request, send_from_directory
+import pandas as pd
+from flask import Flask, jsonify, redirect, render_template, request, send_from_directory
 
 from src.ml.guardian_llm import guardian_decide_email, guardian_decide_url
-from src.ml.url_features import extract_url_features, normalize_url
+from src.ml.url_features import extract_phiusiil_row, extract_url_features
 from src.ml.url_intel import inspect_url_intel
 
 # Project folders
@@ -31,9 +34,10 @@ app = Flask(
     static_url_path="/assets",
 )
 
-# Load trained ML models and evaluation scores once at startup
-URL_MODEL = joblib.load(ML_DIR / "url_model.pkl")
-EMAIL_MODEL = joblib.load(ML_DIR / "email_model.pkl")
+# Load trained models, PhiUSIIL stats, and evaluation metrics once at startup
+URL_MODEL = joblib.load(ML_DIR / "url_model_phiusiil.pkl")
+EMAIL_MODEL = joblib.load(ML_DIR / "email_model_ohe.pkl")
+PHIUSIIL_STATS = json.loads((ML_DIR / "phiusiil_stats.json").read_text(encoding="utf-8"))
 METRICS = json.loads((ML_DIR / "metrics.json").read_text(encoding="utf-8"))
 
 # Regex pattern to find web links pasted inside an email body
@@ -46,91 +50,78 @@ def _sort_by_strength(item):
 
 
 def _sort_by_importance(item):
-    """Sort key: rank tree features from highest importance to lowest."""
+    """Sort key: rank feature importances from highest to lowest."""
     return item[0]
 
 
-def _top_features(pipeline, text, top_k=5):
-    """Find the top words or URL chunks that influenced the model's prediction."""
-    if not hasattr(pipeline, "named_steps"):
+def _top_email_words(combined_text, top_k=6):
+    """Return the top words influencing the Email Linear SVM (OHE) prediction."""
+    prep = EMAIL_MODEL.named_steps.get("preprocess")
+    clf = EMAIL_MODEL.named_steps.get("clf")
+    if prep is None or clf is None:
         return []
 
-    tfidf = pipeline.named_steps.get("tfidf")
-    clf = pipeline.named_steps.get("clf")
-    if tfidf is None or clf is None:
+    tfidf = prep.named_transformers_.get("text")
+    if tfidf is None or not getattr(clf, "calibrated_classifiers_", None):
         return []
 
-    # Turn the input text into TF-IDF numbers
-    vec = tfidf.transform([text])
+    # Average linear weights across calibration CV folds
+    total_coefs = None
+    count = len(clf.calibrated_classifiers_)
+    for cc in clf.calibrated_classifiers_:
+        coef = cc.estimator.coef_[0]
+        total_coefs = coef.copy() if total_coefs is None else total_coefs + coef
+    avg_coefs = total_coefs / count
+
+    vec = tfidf.transform([combined_text])
     row = vec.tocoo()
     vocab = tfidf.get_feature_names_out()
 
-    # Case 1: Linear model with direct weights (like Logistic Regression)
-    if hasattr(clf, "coef_"):
-        coefs = clf.coef_[0]
-        scored = []
-        for col, val in zip(row.col, row.data):
-            impact = float(val * coefs[col])
-            scored.append((impact, str(vocab[col])))
-        scored.sort(key=_sort_by_strength, reverse=True)
+    scored = []
+    for col, val in zip(row.col, row.data):
+        scored.append((float(val * avg_coefs[col]), str(vocab[col])))
+    scored.sort(key=_sort_by_strength, reverse=True)
 
-        output = []
-        for score, word in scored[:top_k]:
-            direction = "phishing" if score > 0 else "safe"
-            output.append({"word": word, "direction": direction})
-        return output
+    output = []
+    for score, word in scored[:top_k]:
+        direction = "phishing" if score > 0 else "safe"
+        output.append({"word": word, "direction": direction})
+    return output
 
-    # Case 2: Calibrated Linear SVM (average weights across its CV folds)
-    if hasattr(clf, "calibrated_classifiers_") and clf.calibrated_classifiers_:
-        total_coefs = None
-        count = len(clf.calibrated_classifiers_)
-        for cc in clf.calibrated_classifiers_:
-            if total_coefs is None:
-                total_coefs = cc.estimator.coef_[0].copy()
-            else:
-                total_coefs = total_coefs + cc.estimator.coef_[0]
-        coefs = total_coefs / count
 
-        scored = []
-        for col, val in zip(row.col, row.data):
-            impact = float(val * coefs[col])
-            scored.append((impact, str(vocab[col])))
-        scored.sort(key=_sort_by_strength, reverse=True)
+def _top_url_features(row_dict, top_k=5):
+    """Return the top PhiUSIIL features noticed by the LightGBM model."""
+    prep = URL_MODEL.named_steps.get("preprocess")
+    clf = URL_MODEL.named_steps.get("clf")
+    if prep is None or clf is None or not hasattr(clf, "feature_importances_"):
+        return []
 
-        output = []
-        for score, word in scored[:top_k]:
-            direction = "phishing" if score > 0 else "safe"
-            output.append({"word": word, "direction": direction})
-        return output
+    names = prep.get_feature_names_out()
+    imps = clf.feature_importances_
+    scored = []
+    for idx, val in enumerate(imps):
+        if val > 0:
+            clean_name = str(names[idx]).replace("num__", "").replace("cat__", "")
+            scored.append((float(val), clean_name))
+    scored.sort(key=_sort_by_importance, reverse=True)
 
-    # Case 3: Tree model (like XGBoost) using feature_importances_
-    if hasattr(clf, "feature_importances_"):
-        importances = clf.feature_importances_
-        scored = []
-        for col, val in zip(row.col, row.data):
-            if importances[col] > 0:
-                score = float(val * importances[col])
-                scored.append((score, str(vocab[col])))
-        scored.sort(key=_sort_by_importance, reverse=True)
-
-        output = []
-        for score, word in scored[:top_k]:
-            output.append({"word": word, "direction": "phishing"})
-        return output
-
-    return []
+    output = []
+    for _, name in scored[:top_k]:
+        output.append({"word": name, "direction": "safe"})
+    return output
 
 
 def predict_single_url(url, live_check=False, use_llm=False):
-    """Run all 3 layers (Layer 1 intel + Layer 2 ML + Layer 3 Guardian) on one URL."""
-    # Clean the URL and run Layer 1 checks
-    norm_u = normalize_url(url)
+    """Run all 3 layers (Layer 1 intel + Layer 2 LightGBM + Layer 3 Guardian) on one URL."""
     intel = inspect_url_intel(url, live_check=live_check)
+    html_snippet = intel.pop("_html_snippet", None)
     feats = extract_url_features(url)
 
-    # Layer 2: Predict phishing probability with the saved XGBoost model
-    ml_pred = int(URL_MODEL.predict([norm_u])[0])
-    ml_prob = float(URL_MODEL.predict_proba([norm_u])[0][1])
+    # Layer 2: Build the 50 PhiUSIIL columns (49 numeric + TLD) and run LightGBM
+    row_dict = extract_phiusiil_row(url, PHIUSIIL_STATS, html_text=html_snippet)
+    url_df = pd.DataFrame([row_dict])
+    ml_pred = int(URL_MODEL.predict(url_df)[0])
+    ml_prob = float(URL_MODEL.predict_proba(url_df)[0][1])
     ml_prob_pct = round(ml_prob * 100, 1)
 
     # Layer 3: Combine Layer 1 + Layer 2 into a final verdict and advice
@@ -166,7 +157,7 @@ def predict_single_url(url, live_check=False, use_llm=False):
         "ml_pred": ml_pred,
         "phishing_probability": ml_prob_pct,
         "clues": clues,
-        "top_chunks": _top_features(URL_MODEL, norm_u),
+        "top_chunks": _top_url_features(row_dict),
         "layer1_intel": intel,
         "layer3_guardian": guardian,
         "features": feats,
@@ -175,19 +166,43 @@ def predict_single_url(url, live_check=False, use_llm=False):
 
 @app.route("/")
 def home():
-    """Serve the main HTML page."""
+    """Serve the clean Landing Hero page."""
     return render_template("index.html")
+
+
+@app.route("/scanner")
+def scanner():
+    """Serve the dedicated URL & Email Scanner Workbench page."""
+    return render_template("scanner.html")
+
+
+@app.route("/dashboard")
+def dashboard():
+    """Serve the dedicated Analytics & Telemetry Dashboard page."""
+    return render_template("dashboard.html")
+
+
+@app.route("/models")
+def models_page():
+    """Redirect legacy /models route to the merged Dashboard & Models page."""
+    return redirect("/dashboard", code=302)
+
+
+@app.route("/favicon.ico")
+def favicon():
+    """Serve the browser favicon file."""
+    return send_from_directory(ROOT / "frontend" / "assets" / "img", "favicon.ico")
 
 
 @app.route("/figures/<path:filename>")
 def serve_figure(filename):
-    """Serve saved Matplotlib evaluation charts from reports/figures/."""
+    """Serve saved evaluation charts from reports/figures/."""
     return send_from_directory(FIG_DIR, filename)
 
 
 @app.route("/api/metrics")
 def api_metrics():
-    """Return live model evaluation metrics from metrics.json."""
+    """Return model evaluation metrics from metrics.json."""
     return jsonify(METRICS)
 
 
@@ -199,7 +214,6 @@ def api_scan_url():
     live_check = bool(data.get("live_check", False))
     use_llm = bool(data.get("use_llm", False))
 
-    # Basic input validation
     if not url:
         return jsonify({"error": "Please enter a URL to scan."}), 400
     if len(url) > 2048:
@@ -218,17 +232,10 @@ def api_scan_email():
     live_check = bool(data.get("live_check", False))
     use_llm = bool(data.get("use_llm", False))
 
-    # Basic input validation
     if len(subject) + len(body) < 10:
         return jsonify({"error": "Please enter at least 10 characters of email text."}), 400
 
-    # Layer 2: Predict phishing probability with the saved Linear SVM model
-    combined = (subject + " " + body[:10000]).strip()
-    ml_pred = int(EMAIL_MODEL.predict([combined])[0])
-    ml_prob = float(EMAIL_MODEL.predict_proba([combined])[0][1])
-    ml_prob_pct = round(ml_prob * 100, 1)
-
-    # Layer 1: Extract up to 5 unique links from the email and scan each one
+    # Layer 1: Extract up to 5 unique links from the email
     found_links = LINK_PATTERN.findall(subject + " " + body)
     unique_links = []
     for link in found_links:
@@ -238,6 +245,15 @@ def api_scan_email():
         if len(unique_links) == 5:
             break
 
+    # Layer 2: Predict phishing probability using Linear SVM (TF-IDF + One-Hot urls flag)
+    combined = (subject + " " + body[:10000]).strip()
+    has_url_flag = "1" if len(found_links) > 0 else "0"
+    email_df = pd.DataFrame([{"text_all": combined, "urls": has_url_flag}])
+    ml_pred = int(EMAIL_MODEL.predict(email_df)[0])
+    ml_prob = float(EMAIL_MODEL.predict_proba(email_df)[0][1])
+    ml_prob_pct = round(ml_prob * 100, 1)
+
+    # Scan each extracted link using the PhiUSIIL URL engine
     scanned_links = []
     for link in unique_links:
         scanned_links.append(predict_single_url(link, live_check=live_check, use_llm=False))
@@ -256,7 +272,7 @@ def api_scan_email():
         "is_malicious": is_malicious,
         "ml_pred": ml_pred,
         "phishing_probability": ml_prob_pct,
-        "top_words": _top_features(EMAIL_MODEL, combined, top_k=6),
+        "top_words": _top_email_words(combined, top_k=6),
         "extracted_urls": scanned_links,
         "layer3_guardian": guardian,
     })

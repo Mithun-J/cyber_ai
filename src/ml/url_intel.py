@@ -154,7 +154,7 @@ def _check_domain_age_rdap(root_domain):
 
 
 def _fetch_safe_title(url):
-    """Read ONLY the first 50 KB of HTML text to get the title and password-box flag."""
+    """Read ONLY the first 100 KB of HTML text to get the title, password flag, and raw snippet."""
     if url.lower().startswith("http://") or url.lower().startswith("https://"):
         target = url
     else:
@@ -163,7 +163,7 @@ def _fetch_safe_title(url):
     try:
         req = urllib.request.Request(target, headers={"User-Agent": "CyberShield-AI-SafeCheck/1.0"})
         with urllib.request.urlopen(req, timeout=3) as resp:
-            chunk = resp.read(51200).decode("utf-8", errors="ignore")
+            chunk = resp.read(102400).decode("utf-8", errors="ignore")
 
         match = TITLE_PATTERN.search(chunk)
         if match:
@@ -172,9 +172,9 @@ def _fetch_safe_title(url):
             title = None
 
         has_password = bool(PASSWORD_INPUT_PATTERN.search(chunk))
-        return {"title": title, "has_password_form": has_password, "reachable": True}
+        return {"title": title, "has_password_form": has_password, "reachable": True, "html_snippet": chunk}
     except Exception:
-        return {"title": None, "has_password_form": False, "reachable": False}
+        return {"title": None, "has_password_form": False, "reachable": False, "html_snippet": None}
 
 
 def inspect_url_intel(url, live_check=False):
@@ -225,5 +225,6 @@ def inspect_url_intel(url, live_check=False):
         page = _fetch_safe_title(url)
         result["page_title"] = page["title"]
         result["has_password_form"] = page["has_password_form"]
+        result["_html_snippet"] = page["html_snippet"]
 
     return result

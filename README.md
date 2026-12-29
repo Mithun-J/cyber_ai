@@ -1,55 +1,61 @@
-# CyberShield-AI — Phishing URL & Email Detection Platform
+# CyberShield-AI
 
-**ICTAK Data Science & Analytics (DSA) Main Project**  
-**Team Members:** Mithun J, Sharon Sell Norbert, Adharsh Anil
+Phishing URL and email detection web app built with Python, Flask, scikit-learn, LightGBM, HTML, CSS, and vanilla JavaScript.
 
----
+ICTAK Data Science & Analytics (DSA) Main Project  
+Team Members: Mithun J, Sharon Sell Norbert, Adharsh Anil
 
-## Project Structure (URL + Email Only)
+## Project Structure
 
 ```
 CyberShield-AI/
-│
-├── app.py                            <- Minimal Flask server (3-tier risk: Safe / Suspicious / High Risk)
-├── requirements.txt                  <- Active Python dependencies
-├── .gitignore                        <- Ignores large datasets, caches & logs
-├── raw_data/
-│   ├── url/                          <- PhiUSIIL (235,795) + MURL V2 (783,705)
-│   └── email/                        <- Seven Phishing Email Parquet splits (203,017)
+├── app.py                        # Flask server (/, /scanner, /dashboard, API routes)
+├── test.py                       # Basic check script for routes, models, and validation
+├── requirements.txt              # Python packages needed to run the project
+├── .gitignore                    # Excludes cache files and >100 MB raw datasets
 ├── output/
-│   ├── urls_phiusiil_clean.csv       <- 235,370 x 57
-│   ├── urls_murl_clean.csv           <- 783,702 x 4
-│   ├── urls_merged_binary_clean.csv  <- 1,017,906 x 3 (URL training source)
-│   ├── emails_clean.csv              <- 200,437 x 7 (Email training source)
-│   ├── previews/                     <- Only trained clean previews (urls_merged & emails)
-│   ├── raw_previews/                 <- All 3 raw dataset previews (phiusiil, murl_v2, email)
-│   └── ml_data/                      <- Winning models only (url_model.pkl, email_model.pkl, metrics.json)
+│   ├── ml_data/                  # Saved models (.pkl), Tranco list, stats, metrics.json
+│   ├── previews/                 # 1,000-row previews of cleaned datasets
+│   └── raw_previews/             # 1,000-row previews of raw datasets
 ├── src/
-│   ├── eda/                          <- 01_ETL_Pipeline.ipynb & 02_EDA_Analysis.ipynb
+│   ├── eda/                      # 01_ETL_Pipeline.ipynb & 02_EDA_Analysis.ipynb
 │   └── ml/
-│       ├── url_features.py           <- Shared URL normalizer + 20 lexical URL clues
-│       ├── train_url.py              <- Compares 5 algorithms on Merged URLs -> saves best
-│       └── train_email.py            <- Compares 5 algorithms on Emails -> saves best
+│       ├── url_features.py       # URL feature helpers and PhiUSIIL row builder
+│       ├── url_intel.py          # Tranco Top 100k lookup and optional live SSL/RDAP checks
+│       ├── guardian_llm.py       # Rule-based verdict (plus optional local Ollama support)
+│       ├── train_url.py          # Trains & compares 6 algorithms on PhiUSIIL (57 cols)
+│       ├── train_email.py        # Trains & compares 7 algorithms on 7 email datasets
+│       └── tune_models.py        # GridSearchCV fine-tuning for winning models
 ├── reports/
-│   ├── CyberShield_AI_Abstract.md    <- Markdown abstract source
-│   ├── docs/Team 4 Abstract.pdf      <- Abstract PDF
-│   └── figures/                      <- 16 EDA plots + 5 ML evaluation plots
+│   ├── CyberShield_AI_Abstract.md
+│   ├── docs/Team 4 Abstract.pdf
+│   └── figures/                  # EDA and model evaluation plots
 └── frontend/
-    ├── index.html                    <- Clean URL / Email / Model Metrics web UI
-    └── assets/styles/main.css        <- Minimal responsive stylesheet (3-tier risk colors)
+    ├── index.html                # Landing hero page
+    ├── scanner.html              # URL & Email scanner workbench
+    ├── dashboard.html            # Merged DSA dashboard & Top 3 model benchmarks
+    └── assets/
+        ├── fonts/                # Self-hosted Sora and Plus Jakarta Sans
+        ├── img/                  # Brand logo (logo.svg) and favicons (svg + ico)
+        ├── js/                   # Theme switcher, neural canvas, SVG chart helpers
+        └── styles/main.css       # Dark and light themes
 ```
 
----
+## Winning Models
 
-## Winning Models (Each Selected From 5 Algorithms)
+- **URL Model (`PhiUSIIL`, `235,370` rows, `49` scaled numeric + OHE `TLD` = `712` features):** `LightGBM` (`99.99%` accuracy, `99.99%` F1, `100.00%` ROC-AUC)
+- **Email Model (`Seven Phishing Email Datasets`, `200,437` rows, `20,000` TF-IDF + OHE `urls` = `20,002` features):** `Linear SVM (Calibrated)` (`98.33%` accuracy tuned `C=0.5`, `98.20%` F1, `99.85%` ROC-AUC)
 
-- **URL Model (`Merged: PhiUSIIL + MURL V2`, normalized):** **`XGBoost`** — **`17/18`** real-world unseen URLs (`83.83%` test Acc, `80.85%` F1, `91.81%` ROC-AUC).
-- **Email Model (`Seven Phishing Email Datasets`, `200,437` rows):** **`Linear SVM (Calibrated)`** — **`98.32%`** test Acc, **`98.18%`** F1, **`99.84%`** ROC-AUC.
-
-## How to Run
+## How to Run on Any Laptop
 
 ```bash
+git clone https://github.com/Mithun-J/cyber_ai.git
+cd cyber_ai
 pip install -r requirements.txt
+python test.py
 python app.py
-# Open: http://127.0.0.1:5000
 ```
+
+Open `http://127.0.0.1:5000` in your browser.
+
+Note: Trained models (`url_model_phiusiil.pkl` and `email_model_ohe.pkl`), `tranco_top100k.csv`, `phiusiil_stats.json`, `metrics.json`, previews, and figures are included in this repo, so the web app runs immediately after cloning. Full raw/cleaned training CSV/Parquet files (`emails_clean.csv` = 347 MB, `train.parquet` = 176 MB) exceed GitHub's 100 MB per-file limit and are ignored in `.gitignore`; place them in `raw_data/` and `output/` only if you want to re-run ETL or retrain from scratch.

@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Scanner — CyberShield-AI</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/img/favicon.svg" />
+  <link rel="alternate icon" href="/assets/img/favicon.ico" />
+  <link rel="stylesheet" href="/assets/styles/main.css" />
+  <script src="/assets/js/theme-neural.js"></script>
+</head>
+<body>
+  <canvas id="neural-bg" aria-hidden="true"></canvas>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="/">
+        <span class="brand-mark">
+          <img class="brand-logo" src="/assets/img/logo.svg" alt="CyberShield-AI logo" width="36" height="36" />
+        </span>
+        <span class="brand-word">CyberShield<span>-AI</span></span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a class="nav-link" href="/">Home</a>
+        <a class="nav-link active" href="/scanner" aria-current="page">Scanner</a>
+        <a class="nav-link" href="/dashboard">Dashboard</a>
+      </nav>
+
+      <div class="header-actions">
+        <button id="theme-toggle-btn" class="theme-toggle" type="button" aria-label="Switch to light theme">
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" stroke-linecap="round" />
+          </svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none;">
+            <path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" stroke-linejoin="round" />
+          </svg>
+          <span class="theme-label">Light</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-section">
+    <div class="container">
+      <div class="page-head">
+        <div>
+          <div class="page-eyebrow">3-Layer Threat Inspection</div>
+          <h1 class="page-title">URL &amp; Email Scanner</h1>
+          <p class="page-sub">
+            Test any link or email message locally. Embedded links inside emails are extracted and checked automatically through the same PhiUSIIL pipeline.
+          </p>
+        </div>
+        <a class="btn-ghost" href="/dashboard">View Scan History</a>
+      </div>
+
+      <div class="scanner-grid">
+        <section class="panel-card">
+          <div class="tab-bar" role="tablist" aria-label="Scan mode">
+            <button id="tab-url" class="tab-btn active" type="button" role="tab" aria-selected="true">URL Scanner</button>
+            <button id="tab-email" class="tab-btn" type="button" role="tab" aria-selected="false">Email Scanner</button>
+          </div>
+
+          <!-- URL FORM -->
+          <form id="url-form" novalidate>
+            <div class="input-group">
+              <label class="field-label" for="url-input">URL to inspect</label>
+              <input id="url-input" class="field-input mono" type="text" placeholder="https://example.com/login" autocomplete="off" />
+            </div>
+
+            <div id="url-live-chips" class="live-chip-row">
+              <span class="chip-tag">Protocol: —</span>
+              <span class="chip-tag">Length: 0</span>
+              <span class="chip-tag">Host: ready</span>
+            </div>
+
+            <div class="check-stack">
+              <label class="check-row">
+                <input id="url-live-check" type="checkbox" />
+                <span>Run read-only live SSL, domain-age (RDAP), and page title check</span>
+              </label>
+              <label class="check-row">
+                <input id="url-use-llm" type="checkbox" />
+                <span>Use local Ollama Guardian LLM (falls back to Rule Guardian offline)</span>
+              </label>
+            </div>
+
+            <div class="action-row">
+              <button id="url-submit-btn" class="btn-primary" type="submit">Scan URL</button>
+              <button id="sample-safe-url" class="sample-btn" type="button">Sample Safe</button>
+              <button id="sample-phish-url" class="sample-btn" type="button">Sample Phishing</button>
+            </div>
+          </form>
+
+          <!-- EMAIL FORM -->
+          <form id="email-form" class="hidden" novalidate>
+            <div class="input-group">
+              <label class="field-label" for="email-subject">Email subject</label>
+              <input id="email-subject" class="field-input" type="text" placeholder="Urgent: verify your account" autocomplete="off" />
+            </div>
+            <div class="input-group">
+              <label class="field-label" for="email-body">Email body</label>
+              <textarea id="email-body" class="field-textarea" placeholder="Paste email content here (processed locally, never stored on a server)..."></textarea>
+            </div>
+
+            <div class="check-stack">
+              <label class="check-row">
+                <input id="email-live-check" type="checkbox" />
+                <span>Run live SSL &amp; domain-age checks on embedded links</span>
+              </label>
+              <label class="check-row">
+                <input id="email-use-llm" type="checkbox" />
+                <span>Use local Ollama Guardian LLM (falls back to Rule Guardian offline)</span>
+              </label>
+            </div>
+
+            <div class="action-row">
+              <button id="email-submit-btn" class="btn-primary" type="submit">Scan Email</button>
+              <button id="sample-safe-email" class="sample-btn" type="button">Sample Safe</button>
+              <button id="sample-phish-email" class="sample-btn" type="button">Sample Phishing</button>
+            </div>
+          </form>
+
+          <div id="scan-error" class="err-banner hidden" role="alert"></div>
+          <div id="scan-result" class="hidden" aria-live="polite"></div>
+        </section>
+
+        <aside class="panel-card">
+          <h3>How the 3 Layers Work</h3>
+          <p class="table-sub">Every scan runs locally through Flask on your machine.</p>
+          <div class="trust-list">
+            <div class="trust-item">
+              <strong>Layer 1 · Reputation &amp; Intel</strong>
+              <span>Checks domain membership against the offline Tranco Top 100k list, plus optional read-only SSL/RDAP/title lookup.</span>
+            </div>
+            <div class="trust-item">
+              <strong>Layer 2 · Tuned ML Models</strong>
+              <span>URLs run through LightGBM (PhiUSIIL 49 numeric + OHE TLD). Emails run through calibrated Linear SVM (TF-IDF + OHE url flag).</span>
+            </div>
+            <div class="trust-item">
+              <strong>Layer 3 · Guardian Verdict</strong>
+              <span>Combines intel, ML probability, and red-flag rules into a plain-English verdict (Safe / Suspicious / Phishing) and next-step advice.</span>
+            </div>
+            <div class="trust-item">
+              <strong>Privacy Guarantee</strong>
+              <span>Zero external API uploads. Recent scan history is saved only inside your browser's localStorage and can be cleared anytime.</span>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>CyberShield-AI · Local Flask Engine</span>
+      <span class="mono">Read-only checks · No data uploaded</span>
+    </div>
+  </footer>
+
+  <script src="/assets/js/charts.js"></script>
+  <script>
+    (function initScannerPage() {
+      const tabUrl = document.getElementById("tab-url");
+      const tabEmail = document.getElementById("tab-email");
+      const urlForm = document.getElementById("url-form");
+      const emailForm = document.getElementById("email-form");
+      const urlInput = document.getElementById("url-input");
+      const liveChips = document.getElementById("url-live-chips");
+      const errorBox = document.getElementById("scan-error");
+      const resultBox = document.getElementById("scan-result");
+
+      function makeEl(tag, className, text) {
+        const el = document.createElement(tag);
+        if (className) el.className = className;
+        if (text !== undefined && text !== null) el.textContent = String(text);
+        return el;
+      }
+
+      function clearOutput() {
+        errorBox.classList.add("hidden");
+        errorBox.textContent = "";
+        resultBox.classList.add("hidden");
+        resultBox.replaceChildren();
+      }
+
+      function showError(msg) {
+        resultBox.classList.add("hidden");
+        errorBox.textContent = msg;
+        errorBox.classList.remove("hidden");
+      }
+
+      function switchMode(mode) {
+        clearOutput();
+        const isEmail = mode === "email";
+        tabUrl.classList.toggle("active", !isEmail);
+        tabEmail.classList.toggle("active", isEmail);
+        tabUrl.setAttribute("aria-selected", String(!isEmail));
+        tabEmail.setAttribute("aria-selected", String(isEmail));
+        urlForm.classList.toggle("hidden", isEmail);
+        emailForm.classList.toggle("hidden", !isEmail);
+      }
+
+      function updateLiveChips() {
+        const raw = urlInput.value.trim();
+        const chips = [];
+        if (!raw) {
+          chips.push(makeEl("span", "chip-tag", "Protocol: —"));
+          chips.push(makeEl("span", "chip-tag", "Length: 0"));
+          chips.push(makeEl("span", "chip-tag", "Host: ready"));
+          liveChips.replaceChildren(...chips);
+          return;
+        }
+        const isHttps = raw.toLowerCase().startsWith("https://");
+        const isHttp = raw.toLowerCase().startsWith("http://");
+        chips.push(
+          makeEl("span", "chip-tag " + (isHttps ? "ok" : isHttp ? "warn" : ""), isHttps ? "HTTPS" : isHttp ? "HTTP (no TLS)" : "Scheme auto")
+        );
+        chips.push(makeEl("span", "chip-tag " + (raw.length > 75 ? "warn" : ""), "Length: " + raw.length));
+        try {
+          const parsed = new URL(isHttps || isHttp ? raw : "https://" + raw);
+          const isIp = /^\d{1,3}(\.\d{1,3}){3}$/.test(parsed.hostname);
+          chips.push(makeEl("span", "chip-tag " + (isIp ? "bad" : ""), isIp ? "Raw IP host" : parsed.hostname.slice(0, 32)));
+        } catch {
+          chips.push(makeEl("span", "chip-tag warn", "Invalid URL syntax"));
+        }
+        liveChips.replaceChildren(...chips);
+      }
+
+      function makeLayerCard(title, items, bodyText) {
+        const card = makeEl("div", "layer-card");
+        card.appendChild(makeEl("div", "layer-title", title));
+        if (bodyText) {
+          card.appendChild(makeEl("p", "layer-text", bodyText));
+        }
+        if (items && items.length) {
+          const ul = makeEl("ul", "layer-list");
+          items.forEach((line) => ul.appendChild(makeEl("li", "", line)));
+          card.appendChild(ul);
+        }
+        return card;
+      }
+
+      function renderUrlResult(data) {
+        errorBox.classList.add("hidden");
+        const tier = data.risk_tier === "danger" ? "tier-danger" : (data.risk_tier === "warning" || data.risk_tier === "warn") ? "tier-warn" : "tier-safe";
+        const box = makeEl("div", "result-box " + tier);
+
+        const top = makeEl("div", "result-top");
+        top.appendChild(makeEl("div", "verdict-title", data.prediction || "Result"));
+        top.appendChild(makeEl("span", "mono", "ML Risk: " + Number(data.phishing_probability || 0).toFixed(1) + "%"));
+        box.appendChild(top);
+
+        const meter = makeEl("div", "risk-meter");
+        const fill = makeEl("div", "risk-fill");
+        meter.appendChild(fill);
+        box.appendChild(meter);
+
+        const intel = data.layer1_intel || {};
+        const domainText = intel.root_domain || intel.hostname || "—";
+        const trancoText = intel.is_top_domain
+          ? "Listed (trusted rank #" + Number(intel.tranco_rank || 0).toLocaleString() + ")"
+          : "Not listed";
+        const l1 = [
+          "Domain: " + domainText,
+          "Tranco Top 100k: " + trancoText,
+        ];
+        if (intel.live_checked) {
+          if (intel.ssl_valid !== null && intel.ssl_valid !== undefined) {
+            l1.push("SSL: " + (intel.ssl_valid ? "Valid (" + (intel.ssl_issuer || "CA") + ")" : "Invalid (" + (intel.ssl_issuer || "error") + ")"));
+          }
+          if (intel.domain_age_days !== undefined && intel.domain_age_days !== null) {
+            const reg = intel.domain_registered ? " (" + intel.domain_registered + ")" : "";
+            l1.push("Domain age: " + intel.domain_age_days + " days" + reg);
+          }
+          if (intel.page_title) l1.push("Page title: " + intel.page_title);
+          if (intel.has_password_form) l1.push("Password input detected on page");
+        }
+        box.appendChild(makeLayerCard("Layer 1 · Reputation & Live Checks", l1));
+
+        const l2 = ["Raw LightGBM phishing probability: " + Number(data.phishing_probability || 0).toFixed(1) + "%"];
+        if (Array.isArray(data.clues) && data.clues.length) {
+          data.clues.forEach((c) => l2.push(c));
+        } else {
+          l2.push("No high-risk structural URL red flags detected.");
+        }
+        box.appendChild(makeLayerCard("Layer 2 · LightGBM Model (PhiUSIIL)", l2));
+
+        const g = data.layer3_guardian || {};
+        const l3 = [];
+        if (g.reason) l3.push(g.reason);
+        if (g.advice) l3.push("Advice: " + g.advice);
+        box.appendChild(makeLayerCard("Layer 3 · " + (g.provider || "Rule Guardian"), l3));
+
+        if (Array.isArray(data.top_chunks) && data.top_chunks.length) {
+          const wrap = makeEl("div", "token-wrap");
+          data.top_chunks.forEach((c) => wrap.appendChild(makeEl("span", "token-pill " + (c.direction || ""), c.word)));
+          const fCard = makeEl("div", "layer-card");
+          fCard.appendChild(makeEl("div", "layer-title", "Top PhiUSIIL Signals"));
+          fCard.appendChild(wrap);
+          box.appendChild(fCard);
+        }
+
+        resultBox.replaceChildren(box);
+        resultBox.classList.remove("hidden");
+        requestAnimationFrame(() => {
+          fill.style.width = Math.max(4, Math.min(100, Number(data.phishing_probability || 0))) + "%";
+        });
+
+        if (window.CyberHistory) {
+          window.CyberHistory.add({
+            type: "URL",
+            target: data.url,
+            prediction: data.prediction,
+            risk_tier: data.risk_tier,
+            prob: data.phishing_probability,
+            provider: g.provider || "Rule Guardian",
+          });
+        }
+      }
+
+      function renderEmailResult(data, subject) {
+        errorBox.classList.add("hidden");
+        const tier = data.risk_tier === "danger" ? "tier-danger" : (data.risk_tier === "warning" || data.risk_tier === "warn") ? "tier-warn" : "tier-safe";
+        const box = makeEl("div", "result-box " + tier);
+
+        const top = makeEl("div", "result-top");
+        top.appendChild(makeEl("div", "verdict-title", data.prediction || "Result"));
+        top.appendChild(makeEl("span", "mono", "ML Risk: " + Number(data.phishing_probability || 0).toFixed(1) + "%"));
+        box.appendChild(top);
+
+        const meter = makeEl("div", "risk-meter");
+        const fill = makeEl("div", "risk-fill");
+        meter.appendChild(fill);
+        box.appendChild(meter);
+
+        const l2 = ["Raw Linear SVM phishing probability: " + Number(data.phishing_probability || 0).toFixed(1) + "%"];
+        l2.push("Embedded links detected: " + (Array.isArray(data.extracted_urls) ? data.extracted_urls.length : 0));
+        box.appendChild(makeLayerCard("Layer 2 · Linear SVM (TF-IDF + OHE)", l2));
+
+        const g = data.layer3_guardian || {};
+        const l3 = [];
+        if (g.reason) l3.push(g.reason);
+        if (g.advice) l3.push("Advice: " + g.advice);
+        box.appendChild(makeLayerCard("Layer 3 · " + (g.provider || "Rule Guardian"), l3));
+
+        if (Array.isArray(data.top_words) && data.top_words.length) {
+          const wCard = makeEl("div", "layer-card");
+          wCard.appendChild(makeEl("div", "layer-title", "Influential Email Keywords"));
+          const wrap = makeEl("div", "token-wrap");
+          data.top_words.forEach((w) => wrap.appendChild(makeEl("span", "token-pill " + (w.direction || ""), w.word)));
+          wCard.appendChild(wrap);
+          box.appendChild(wCard);
+        }
+
+        if (Array.isArray(data.extracted_urls) && data.extracted_urls.length) {
+          const items = data.extracted_urls.map(
+            (u) => `${u.url} — ${u.prediction} (ML ${Number(u.phishing_probability || 0).toFixed(1)}%)`
+          );
+          box.appendChild(makeLayerCard("Embedded Links Scanned (PhiUSIIL)", items));
+        }
+
+        resultBox.replaceChildren(box);
+        resultBox.classList.remove("hidden");
+        requestAnimationFrame(() => {
+          fill.style.width = Math.max(4, Math.min(100, Number(data.phishing_probability || 0))) + "%";
+        });
+
+        if (window.CyberHistory) {
+          window.CyberHistory.add({
+            type: "Email",
+            target: subject || "(no subject)",
+            prediction: data.prediction,
+            risk_tier: data.risk_tier,
+            prob: data.phishing_probability,
+            provider: g.provider || "Rule Guardian",
+          });
+        }
+      }
+
+      tabUrl.addEventListener("click", () => switchMode("url"));
+      tabEmail.addEventListener("click", () => switchMode("email"));
+      urlInput.addEventListener("input", updateLiveChips);
+
+      document.getElementById("sample-safe-url").addEventListener("click", () => {
+        urlInput.value = "https://github.com/Mithun-J/cyber_ai";
+        updateLiveChips();
+      });
+      document.getElementById("sample-phish-url").addEventListener("click", () => {
+        urlInput.value = "http://sbi-kyc-update-account.tk/verify";
+        updateLiveChips();
+      });
+      document.getElementById("sample-safe-email").addEventListener("click", () => {
+        document.getElementById("email-subject").value = "Project review meeting notes for Friday";
+        document.getElementById("email-body").value = "Hi team, please review the updated schedule for our review meeting tomorrow at 10 AM in Lab 2.";
+      });
+      document.getElementById("sample-phish-email").addEventListener("click", () => {
+        document.getElementById("email-subject").value = "URGENT: Your bank account is suspended";
+        document.getElementById("email-body").value = "Dear customer, verify your password immediately at http://sbi-kyc-update-account.tk/verify to prevent permanent closure.";
+      });
+
+      urlForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const url = urlInput.value.trim();
+        if (!url) return showError("Please enter a URL to scan.");
+        const btn = document.getElementById("url-submit-btn");
+        btn.disabled = true;
+        btn.textContent = "Scanning...";
+        try {
+          const res = await fetch("/api/scan-url", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              url,
+              live_check: document.getElementById("url-live-check").checked,
+              use_llm: document.getElementById("url-use-llm").checked,
+            }),
+          });
+          const data = await res.json();
+          if (!res.ok) return showError(data.error || "Scan failed.");
+          renderUrlResult(data);
+        } catch {
+          showError("Could not reach the local Flask server.");
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Scan URL";
+        }
+      });
+
+      emailForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const subject = document.getElementById("email-subject").value.trim();
+        const body = document.getElementById("email-body").value.trim();
+        if (subject.length + body.length < 10) {
+          return showError("Please enter at least 10 characters of email text.");
+        }
+        const btn = document.getElementById("email-submit-btn");
+        btn.disabled = true;
+        btn.textContent = "Scanning...";
+        try {
+          const res = await fetch("/api/scan-email", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              subject,
+              body,
+              live_check: document.getElementById("email-live-check").checked,
+              use_llm: document.getElementById("email-use-llm").checked,
+            }),
+          });
+          const data = await res.json();
+          if (!res.ok) return showError(data.error || "Scan failed.");
+          renderEmailResult(data, subject);
+        } catch {
+          showError("Could not reach the local Flask server.");
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Scan Email";
+        }
+      });
+
+      // Honor query parameters from Landing Page cards
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("mode") === "email") switchMode("email");
+      if (params.get("live") === "1") {
+        document.getElementById("url-live-check").checked = true;
+      }
+      updateLiveChips();
+    })();
+  </script>
+</body>
+</html>

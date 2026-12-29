@@ -1,112 +1,247 @@
 {
   "url": {
-    "dataset": "Merged Binary URLs (PhiUSIIL + MURL V2, Normalized)",
-    "total_rows": 100000,
-    "full_dataset_rows": 1017906,
-    "train_rows": 80000,
-    "test_rows": 20000,
-    "num_features": 20000,
-    "best_model": "XGBoost",
-    "best_real_world": "17/18",
+    "dataset": "PhiUSIIL Phishing URLs (57 cols -> 49 numeric + OHE TLD)",
+    "total_rows": 235370,
+    "train_rows": 188296,
+    "test_rows": 47074,
+    "raw_columns": 57,
+    "dropped_columns": [
+      "FILENAME",
+      "URL",
+      "Domain",
+      "Title",
+      "label",
+      "URLSimilarityIndex"
+    ],
+    "one_hot_columns": [
+      "TLD"
+    ],
+    "num_features": 712,
+    "best_model": "LightGBM",
+    "best_accuracy": 0.9999,
     "best_confusion_matrix": [
       [
-        9938,
-        1204
+        26968,
+        2
       ],
       [
-        2030,
-        6828
+        2,
+        20102
       ]
     ],
     "models": [
       {
-        "model": "Multinomial Naive Bayes",
-        "accuracy": 0.8266,
-        "precision": 0.8654,
-        "recall": 0.7205,
-        "f1": 0.7863,
-        "roc_auc": 0.9131,
-        "real_world_hits": "15/18"
-      },
-      {
         "model": "Logistic Regression",
-        "accuracy": 0.87,
-        "precision": 0.8586,
-        "recall": 0.8458,
-        "f1": 0.8521,
-        "roc_auc": 0.9415,
-        "real_world_hits": "15/18"
+        "accuracy": 0.9994,
+        "precision": 0.9997,
+        "recall": 0.9991,
+        "f1": 0.9994,
+        "roc_auc": 1.0
       },
       {
         "model": "Decision Tree",
-        "accuracy": 0.8161,
-        "precision": 0.8108,
-        "recall": 0.7628,
-        "f1": 0.7861,
-        "roc_auc": 0.8532,
-        "real_world_hits": "15/18"
+        "accuracy": 0.9991,
+        "precision": 0.9991,
+        "recall": 0.9988,
+        "f1": 0.9989,
+        "roc_auc": 0.9987
+      },
+      {
+        "model": "Random Forest",
+        "accuracy": 0.9997,
+        "precision": 0.9999,
+        "recall": 0.9995,
+        "f1": 0.9997,
+        "roc_auc": 1.0
+      },
+      {
+        "model": "Linear SVM (Calibrated)",
+        "accuracy": 0.9996,
+        "precision": 1.0,
+        "recall": 0.9991,
+        "f1": 0.9995,
+        "roc_auc": 1.0
       },
       {
         "model": "XGBoost",
-        "accuracy": 0.8383,
-        "precision": 0.8501,
-        "recall": 0.7708,
-        "f1": 0.8085,
-        "roc_auc": 0.9181,
-        "real_world_hits": "17/18"
+        "accuracy": 0.9999,
+        "precision": 0.9999,
+        "recall": 0.9998,
+        "f1": 0.9998,
+        "roc_auc": 1.0
+      },
+      {
+        "model": "LightGBM",
+        "accuracy": 0.9999,
+        "precision": 0.9999,
+        "recall": 0.9999,
+        "f1": 0.9999,
+        "roc_auc": 1.0
       }
-    ]
+    ],
+    "url_lexical_only_check": {
+      "model": "XGBoost (URL-only + OHE TLD, no HTML/IsHTTPS)",
+      "num_features": 683,
+      "accuracy": 0.997,
+      "precision": 0.9986,
+      "recall": 0.9943,
+      "f1": 0.9964,
+      "roc_auc": 0.9991
+    },
+    "hyperparameter_tuning": {
+      "method": "GridSearchCV (cv=3, scoring='f1')",
+      "param_grid": {
+        "n_estimators": [
+          150,
+          250
+        ],
+        "num_leaves": [
+          31,
+          63
+        ],
+        "learning_rate": [
+          0.05,
+          0.1
+        ]
+      },
+      "best_params": {
+        "learning_rate": 0.1,
+        "n_estimators": 250,
+        "num_leaves": 31
+      },
+      "best_cv_f1": 0.9999,
+      "before_tuning": {
+        "accuracy": 0.9999,
+        "precision": 0.9999,
+        "recall": 0.9999,
+        "f1": 0.9999,
+        "roc_auc": 1.0
+      },
+      "after_tuning": {
+        "accuracy": 0.9999,
+        "precision": 0.9999,
+        "recall": 0.9999,
+        "f1": 0.9999,
+        "roc_auc": 1.0
+      },
+      "replaced_saved_model": true,
+      "elapsed_seconds": 49.1
+    }
   },
   "email": {
-    "dataset": "Seven Phishing Email Datasets",
+    "dataset": "Seven Phishing Email Datasets (TF-IDF + OHE urls flag)",
     "total_rows": 200437,
     "train_rows": 160349,
     "test_rows": 40088,
-    "num_features": 20000,
+    "one_hot_columns": [
+      "urls"
+    ],
+    "excluded_leakage_columns": [
+      "dataset_name",
+      "original_split",
+      "sender"
+    ],
+    "num_features": 20002,
     "best_model": "Linear SVM (Calibrated)",
+    "best_accuracy": 0.9833,
     "best_confusion_matrix": [
       [
-        21239,
-        358
+        21249,
+        348
       ],
       [
-        317,
-        18174
+        320,
+        18171
       ]
     ],
     "models": [
       {
         "model": "Multinomial Naive Bayes",
-        "accuracy": 0.9528,
-        "precision": 0.9772,
-        "recall": 0.919,
-        "f1": 0.9472,
-        "roc_auc": 0.9931
+        "accuracy": 0.9567,
+        "precision": 0.9776,
+        "recall": 0.9273,
+        "f1": 0.9518,
+        "roc_auc": 0.9932
       },
       {
         "model": "Logistic Regression",
-        "accuracy": 0.98,
-        "precision": 0.9755,
-        "recall": 0.9812,
-        "f1": 0.9784,
-        "roc_auc": 0.9979
+        "accuracy": 0.9803,
+        "precision": 0.9759,
+        "recall": 0.9816,
+        "f1": 0.9788,
+        "roc_auc": 0.998
       },
       {
         "model": "Decision Tree",
-        "accuracy": 0.9147,
-        "precision": 0.8667,
-        "recall": 0.9631,
-        "f1": 0.9124,
-        "roc_auc": 0.947
+        "accuracy": 0.9108,
+        "precision": 0.8578,
+        "recall": 0.967,
+        "f1": 0.9091,
+        "roc_auc": 0.9561
+      },
+      {
+        "model": "Random Forest",
+        "accuracy": 0.9479,
+        "precision": 0.9258,
+        "recall": 0.9644,
+        "f1": 0.9447,
+        "roc_auc": 0.9906
       },
       {
         "model": "Linear SVM (Calibrated)",
         "accuracy": 0.9832,
-        "precision": 0.9807,
-        "recall": 0.9829,
+        "precision": 0.981,
+        "recall": 0.9826,
         "f1": 0.9818,
-        "roc_auc": 0.9984
+        "roc_auc": 0.9985
+      },
+      {
+        "model": "XGBoost",
+        "accuracy": 0.9586,
+        "precision": 0.9387,
+        "recall": 0.9739,
+        "f1": 0.956,
+        "roc_auc": 0.9934
+      },
+      {
+        "model": "LightGBM",
+        "accuracy": 0.9748,
+        "precision": 0.9669,
+        "recall": 0.9787,
+        "f1": 0.9728,
+        "roc_auc": 0.9971
       }
-    ]
+    ],
+    "hyperparameter_tuning": {
+      "method": "GridSearchCV (cv=3, scoring='f1')",
+      "param_grid": {
+        "C": [
+          0.2,
+          0.5,
+          1.0,
+          2.0
+        ]
+      },
+      "best_params": {
+        "C": 0.5
+      },
+      "best_cv_f1": 0.9806,
+      "before_tuning": {
+        "accuracy": 0.9832,
+        "precision": 0.981,
+        "recall": 0.9826,
+        "f1": 0.9818,
+        "roc_auc": 0.9985
+      },
+      "after_tuning": {
+        "accuracy": 0.9833,
+        "precision": 0.9812,
+        "recall": 0.9827,
+        "f1": 0.982,
+        "roc_auc": 0.9985
+      },
+      "replaced_saved_model": true,
+      "elapsed_seconds": 208.2
+    }
   }
 }
