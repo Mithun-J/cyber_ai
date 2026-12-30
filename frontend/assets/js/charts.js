@@ -1,28 +1,29 @@
-/* Active model scorecards, 2x2 confusion matrix, and local browser scan history */
+/* Helper functions for dashboard model scorecards, confusion matrices, and scan history */
 
 const HISTORY_KEY = "cybershield_scan_history_v1";
 
-function domEl(tag, className = "", text = null) {
+function makeElement(tag, className = "", text = null) {
   const node = document.createElement(tag);
   if (className) node.className = className;
   if (text !== null && text !== undefined) node.textContent = String(text);
   return node;
 }
 
+// Save up to 50 recent scan summaries inside browser localStorage
 window.CyberHistory = {
   load() {
     try {
-      const raw = localStorage.getItem(HISTORY_KEY);
-      const parsed = raw ? JSON.parse(raw) : [];
-      return Array.isArray(parsed) ? parsed : [];
+      const savedText = localStorage.getItem(HISTORY_KEY);
+      const list = savedText ? JSON.parse(savedText) : [];
+      return Array.isArray(list) ? list : [];
     } catch {
       return [];
     }
   },
   add(entry) {
     try {
-      const items = this.load();
-      items.unshift({
+      const list = this.load();
+      list.unshift({
         id: Date.now() + "-" + Math.random().toString(16).slice(2, 6),
         time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }),
         type: entry.type,
@@ -32,7 +33,7 @@ window.CyberHistory = {
         prob: Number(entry.prob || 0),
         provider: entry.provider || "Rule Guardian",
       });
-      localStorage.setItem(HISTORY_KEY, JSON.stringify(items.slice(0, 50)));
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(list.slice(0, 50)));
     } catch {
       // Ignore storage errors
     }
@@ -41,89 +42,93 @@ window.CyberHistory = {
     try {
       localStorage.removeItem(HISTORY_KEY);
     } catch {
-      // Ignore
+      // Ignore storage errors
     }
   },
 };
 
-/* Clean single-model scorecard: Accuracy headline + thin progress bar + 4 exact metrics */
-window.renderModelScorecard = function renderModelScorecard(container, groupLabel, modelObj, subtitle, tone = "accent") {
-  const card = domEl("section", `panel-card score-card tone-${tone}`);
+// Render one model scorecard with accuracy bar and four key scores
+window.renderModelScorecard = function renderModelScorecard(container, groupName, model, subtitle, tone = "accent") {
+  const card = makeElement("section", `panel-card score-card tone-${tone}`);
 
-  if (!modelObj) {
-    card.appendChild(domEl("h3", "", groupLabel));
-    card.appendChild(domEl("p", "table-sub", "No active model record found."));
+  if (!model) {
+    card.appendChild(makeElement("h3", "", groupName));
+    card.appendChild(makeElement("p", "table-sub", "No active model record found."));
     container.replaceChildren(card);
     return;
   }
 
-  const head = domEl("div", "score-head");
-  const titleWrap = domEl("div");
-  titleWrap.appendChild(domEl("h3", "", `${groupLabel} · ${modelObj.model || "Model"}`));
-  titleWrap.appendChild(domEl("p", "table-sub", subtitle));
-  const accPct = Math.max(0, Math.min(100, Number(modelObj.accuracy || 0) * 100));
-  const accVal = domEl("div", "score-hero mono", accPct.toFixed(2) + "%");
-  head.appendChild(titleWrap);
-  head.appendChild(accVal);
-  card.appendChild(head);
+  const accuracy = Math.max(0, Math.min(100, Number(model.accuracy || 0) * 100));
 
-  const track = domEl("div", "score-track");
-  const fill = domEl("div", "score-fill");
+  const header = makeElement("div", "score-head");
+  const titleBox = makeElement("div");
+  titleBox.appendChild(makeElement("h3", "", `${groupName} · ${model.model || "Model"}`));
+  titleBox.appendChild(makeElement("p", "table-sub", subtitle));
+  header.appendChild(titleBox);
+  header.appendChild(makeElement("div", "score-hero mono", accuracy.toFixed(2) + "%"));
+  card.appendChild(header);
+
+  const track = makeElement("div", "score-track");
+  const fill = makeElement("div", "score-fill");
   track.appendChild(fill);
   card.appendChild(track);
 
-  const grid = domEl("div", "score-metrics");
-  const pairs = [
-    ["Precision", Number(modelObj.precision || 0) * 100],
-    ["Recall", Number(modelObj.recall || 0) * 100],
-    ["F1 Score", Number(modelObj.f1 || 0) * 100],
-    ["ROC-AUC", Number(modelObj.roc_auc || 0) * 100],
+  const metricsGrid = makeElement("div", "score-metrics");
+  const rows = [
+    ["Precision", Number(model.precision || 0) * 100],
+    ["Recall", Number(model.recall || 0) * 100],
+    ["F1 Score", Number(model.f1 || 0) * 100],
+    ["ROC-AUC", Number(model.roc_auc || 0) * 100],
   ];
-  pairs.forEach(([label, val]) => {
-    const cell = domEl("div", "score-metric");
-    cell.appendChild(domEl("span", "score-label", label));
-    cell.appendChild(domEl("strong", "mono", val.toFixed(2) + "%"));
-    grid.appendChild(cell);
-  });
-  card.appendChild(grid);
 
+  rows.forEach(([label, value]) => {
+    const box = makeElement("div", "score-metric");
+    box.appendChild(makeElement("span", "score-label", label));
+    box.appendChild(makeElement("strong", "mono", value.toFixed(2) + "%"));
+    metricsGrid.appendChild(box);
+  });
+
+  card.appendChild(metricsGrid);
   container.replaceChildren(card);
+
   requestAnimationFrame(() => {
-    fill.style.transform = `scaleX(${(accPct / 100).toFixed(4)})`;
+    fill.style.transform = `scaleX(${(accuracy / 100).toFixed(4)})`;
   });
 };
 
-/* Rounded 2x2 Confusion Matrix (emerald = correct predictions, amber = errors) */
-window.renderConfusionMatrix = function renderConfusionMatrix(container, cm, negLabel, posLabel) {
-  if (!Array.isArray(cm) || cm.length !== 2) {
-    container.replaceChildren(domEl("p", "table-sub", "No confusion matrix data."));
+// Render a 2x2 confusion matrix (green = correct predictions, amber = mistakes)
+window.renderConfusionMatrix = function renderConfusionMatrix(container, matrix, safeLabel, phishLabel) {
+  if (!Array.isArray(matrix) || matrix.length !== 2) {
+    container.replaceChildren(makeElement("p", "table-sub", "No confusion matrix data."));
     return;
   }
-  const tn = Number(cm[0][0]) || 0;
-  const fp = Number(cm[0][1]) || 0;
-  const fn = Number(cm[1][0]) || 0;
-  const tp = Number(cm[1][1]) || 0;
+
+  const tn = Number(matrix[0][0]) || 0;
+  const fp = Number(matrix[0][1]) || 0;
+  const fn = Number(matrix[1][0]) || 0;
+  const tp = Number(matrix[1][1]) || 0;
   const total = Math.max(tn + fp + fn + tp, 1);
 
-  const grid = domEl("div", "cm-grid");
-  grid.appendChild(domEl("div", "cm-corner", "Act \\ Pred"));
-  grid.appendChild(domEl("div", "cm-axis", negLabel));
-  grid.appendChild(domEl("div", "cm-axis", posLabel));
+  const grid = makeElement("div", "cm-grid");
+  grid.appendChild(makeElement("div", "cm-corner", "Act \\ Pred"));
+  grid.appendChild(makeElement("div", "cm-axis", safeLabel));
+  grid.appendChild(makeElement("div", "cm-axis", phishLabel));
 
-  function cell(val, label, kind) {
-    const box = domEl("div", `cm-cell cm-${kind}`);
-    box.appendChild(domEl("div", "cm-num mono", val.toLocaleString()));
-    box.appendChild(domEl("div", "cm-sub mono", `${((val / total) * 100).toFixed(2)}% · ${label}`));
-    return box;
+  function makeCell(count, shortTag, styleKind) {
+    const cell = makeElement("div", `cm-cell cm-${styleKind}`);
+    const share = ((count / total) * 100).toFixed(2);
+    cell.appendChild(makeElement("div", "cm-num mono", count.toLocaleString()));
+    cell.appendChild(makeElement("div", "cm-sub mono", `${share}% · ${shortTag}`));
+    return cell;
   }
 
-  grid.appendChild(domEl("div", "cm-axis", negLabel));
-  grid.appendChild(cell(tn, "TN", "good"));
-  grid.appendChild(cell(fp, "FP", fp === 0 ? "zero" : "warn"));
+  grid.appendChild(makeElement("div", "cm-axis", safeLabel));
+  grid.appendChild(makeCell(tn, "TN", "good"));
+  grid.appendChild(makeCell(fp, "FP", fp === 0 ? "zero" : "warn"));
 
-  grid.appendChild(domEl("div", "cm-axis", posLabel));
-  grid.appendChild(cell(fn, "FN", fn === 0 ? "zero" : "warn"));
-  grid.appendChild(cell(tp, "TP", "good"));
+  grid.appendChild(makeElement("div", "cm-axis", phishLabel));
+  grid.appendChild(makeCell(fn, "FN", fn === 0 ? "zero" : "warn"));
+  grid.appendChild(makeCell(tp, "TP", "good"));
 
   container.replaceChildren(grid);
 };

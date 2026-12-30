@@ -1,4 +1,4 @@
-"""Shared offline input contract. The suffix list is bundled with tldextract."""
+"""Shared offline URL validation and feature extraction (used by notebooks and Flask)."""
 import ipaddress
 import re
 from urllib.parse import unquote, urlsplit, urlunsplit
@@ -8,74 +8,83 @@ import tldextract
 
 from .url_features import SUSPICIOUS_WORDS
 
-SUFFIX = tldextract.TLDExtract(cache_dir=None, suffix_list_urls=())
+# Bundled public-suffix parser (no internet download needed)
+DOMAIN_PARSER = tldextract.TLDExtract(cache_dir=None, suffix_list_urls=())
 LINK_PATTERN = re.compile(r"(?:https?://|www\.)[^\s<>'\"()]+", re.I)
-BAD_URL = re.compile(r'[\s\\<>"\x00-\x1f\x7f-\x9f\ud800-\udfff]|%(?![a-fA-F0-9]{2})')
+INVALID_CHARS = re.compile(r'[\s\\<>"\x00-\x1f\x7f-\x9f\ud800-\udfff]|%(?![a-fA-F0-9]{2})')
 
 
-def normalize_url(value):
-    if not isinstance(value, str) or not value or len(value) > 2048 or BAD_URL.search(value):
+def normalize_url(raw_url):
+    """Clean and validate a URL string, raising ValueError if unsafe or invalid."""
+    if not isinstance(raw_url, str) or not raw_url or len(raw_url) > 2048 or INVALID_CHARS.search(raw_url):
         raise ValueError("Enter a URL without spaces (maximum 2048 characters).")
-    if not re.match(r"^https?://", value, re.I):
-        value = "https://" + value
+
+    if not re.match(r"^https?://", raw_url, re.I):
+        raw_url = "https://" + raw_url
+
     try:
-        p = urlsplit(value)
-        if not p.hostname or p.username is not None or p.port == 0 or p.netloc.endswith(":"):
+        parts = urlsplit(raw_url)
+        if not parts.hostname or parts.username is not None or parts.port == 0 or parts.netloc.endswith(":"):
             raise ValueError
-        host = p.hostname
-        if host.endswith("."):
-            host = host[:-1]
+
+        host = parts.hostname.rstrip(".")
         if ":" in host:
-            if "%" in host or not re.fullmatch(r"\[[^]]+\](?::[0-9]+)?", p.netloc):
+            # IPv6 address must be wrapped in brackets without zone IDs
+            if "%" in host or not re.fullmatch(r"\[[^]]+\](?::[0-9]+)?", parts.netloc):
                 raise ValueError
             host = f"[{ipaddress.IPv6Address(host)}]"
         else:
+            # Convert internationalized domain names to safe ASCII punycode
             host = idna.encode(host, uts46=True, std3_rules=True).decode()
             if "." not in host or host.endswith("."):
                 raise ValueError
             if re.fullmatch(r"\d+|0x[0-9a-f]+", host.split(".")[-1]):
                 ipaddress.IPv4Address(host)
-        authority = host + (f":{p.port}" if p.port else "")
-        result = urlunsplit((p.scheme, authority, p.path, p.query, p.fragment))
-        if len(result) > 2048:
+
+        netloc = host + (f":{parts.port}" if parts.port else "")
+        clean_url = urlunsplit((parts.scheme, netloc, parts.path, parts.query, parts.fragment))
+        if len(clean_url) > 2048:
             raise ValueError
-        return result
+        return clean_url
     except (ValueError, UnicodeError):
         raise ValueError("Use HTTP or HTTPS with a valid hostname and port, without credentials.") from None
 
 
 def root_domain(host):
-    parts = SUFFIX(host)
-    return parts.registered_domain or host
+    """Return the registered root domain (e.g. mail.google.com -> google.com)."""
+    parsed = DOMAIN_PARSER(host)
+    return parsed.registered_domain or host
 
 
 def model_text(url):
-    """Remove the collection-specific www prefix and ignore path/scheme bias."""
+    """Return hostname without leading www prefix."""
     return urlsplit(url).hostname.removeprefix("www.")
 
 
 def model_features(url):
-    """One normalized URL becomes one row, in both the notebook and Flask."""
+    """Build one feature dictionary for the URL classifier."""
     host = model_text(url)
     parts = urlsplit(url)
-    page = unquote(parts.path + " " + parts.query).lower()
-    words = host + " " + page
-    labels = host.split(".")
+    path_and_query = unquote(parts.path + " " + parts.query).lower()
+    all_text = host + " " + path_and_query
+    host_parts = host.split(".")
     digits = sum(ch.isdigit() for ch in host)
 
-    # Count meaningful terms anywhere in the URL. A path alone proves nothing.
-    sensitive = sum(word in words for word in SUSPICIOUS_WORDS)
+    # Count suspicious keywords anywhere in host, path, or query
+    bad_word_count = sum(word in all_text for word in SUSPICIOUS_WORDS)
+    has_login_word = any(word in all_text for word in ["signin", "login", "password", "verify"])
+
     return {
         "host": host,
-        "ending": labels[-1],
+        "ending": host_parts[-1],
         "host_length": len(host),
-        "longest_label": max(len(label) for label in labels),
+        "longest_label": max(len(part) for part in host_parts),
         "dots": host.count("."),
         "hyphens": host.count("-"),
         "digits": digits,
         "digit_share": digits / len(host),
         "different_characters": len(set(host)),
         "punycode": int("xn--" in host),
-        "sensitive_terms": min(sensitive, 3),
-        "credential_terms": int(any(word in words for word in ["signin", "login", "password", "verify"])),
+        "sensitive_terms": min(bad_word_count, 3),
+        "credential_terms": int(has_login_word),
     }

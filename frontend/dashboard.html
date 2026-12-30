@@ -1,71 +1,91 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="stark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Dashboard — CyberShield-AI</title>
-  <link rel="icon" type="image/svg+xml" href="/assets/img/favicon.svg" />
-  <link rel="alternate icon" href="/assets/img/favicon.ico" />
+  <link rel="icon" type="image/svg+xml" href="/assets/img/logo.svg" />
   <link rel="stylesheet" href="/assets/styles/main.css" />
   <script src="/assets/js/theme-neural.js"></script>
 </head>
 <body>
   <canvas id="neural-bg" aria-hidden="true"></canvas>
 
-  <header class="site-header">
+  <header class="site-header site-header-floating">
     <div class="container header-inner">
       <a class="brand" href="/">
         <span class="brand-mark">
-          <img class="brand-logo" src="/assets/img/logo.svg" alt="CyberShield-AI logo" width="38" height="38" />
+          <img class="brand-logo" src="/assets/img/logo.svg" alt="" width="38" height="38" />
         </span>
         <span class="brand-word">CyberShield<span>-AI</span></span>
       </a>
 
-      <nav id="nav-capsule" class="nav-capsule" aria-label="Primary navigation">
-        <button id="arc-menu-btn" class="arc-reactor-btn" type="button" aria-expanded="false" aria-controls="nav-capsule-links" aria-label="Toggle navigation menu">
-          <svg class="arc-icon" viewBox="0 0 40 40" fill="none" stroke="currentColor">
-            <circle class="arc-ring-outer" cx="20" cy="20" r="17" stroke-width="1.6" stroke-dasharray="8 4" opacity="0.88" />
-            <circle cx="20" cy="20" r="13.5" stroke-width="1.2" opacity="0.45" />
-            <path d="M10.8 14.5H29.2L20 31.2L10.8 14.5Z" stroke-width="2.1" stroke-linejoin="round" fill="currentColor" fill-opacity="0.14" />
-            <circle cx="20" cy="20.4" r="5.6" stroke-width="1.2" opacity="0.7" />
-            <circle class="arc-core-dot" cx="20" cy="20.4" r="3.4" fill="currentColor" stroke="none" />
-          </svg>
-        </button>
-
-        <div id="nav-capsule-links" class="nav-capsule-links" role="menu">
-          <a class="cap-link" href="/" role="menuitem">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5.5v-6.5h-5V21H4a1 1 0 01-1-1v-9.5z" /></svg>
-            <span>Home</span>
-          </a>
-          <a class="cap-link" href="/scanner" role="menuitem">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L4 5.5v6c0 5.1 3.4 9.7 8 11 4.6-1.3 8-5.9 8-11v-6L12 2z" /><path d="M9 12l2 2 4-4" /></svg>
-            <span>Scanner</span>
-          </a>
-          <a class="cap-link active" href="/dashboard" role="menuitem" aria-current="page">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19h16M7 15v-4M12 15V7M17 15v-6" /></svg>
-            <span>Dashboard</span>
-          </a>
-          <a class="cap-link" href="/team" role="menuitem">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5" /><path d="M2.5 19c0-3.2 2.9-5.5 6.5-5.5s6.5 2.3 6.5 5.5" /><circle cx="17" cy="9" r="2.5" /><path d="M16.5 14c2.4.2 4.5 1.8 4.5 4.2" /></svg>
-            <span>Team</span>
-          </a>
-        </div>
-      </nav>
-
       <div class="header-actions">
-        <button id="theme-toggle-btn" class="theme-toggle" type="button" aria-label="Switch to light theme">
-          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="12" cy="12" r="4" />
-            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" stroke-linecap="round" />
+        <button id="theme-toggle-btn" class="theme-toggle" type="button" aria-label="Current theme: Stark. Click to switch to Doom.">
+          <svg class="icon-stark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4.5 7h15L12 20L4.5 7z" />
+            <circle cx="12" cy="11.5" r="2" />
           </svg>
-          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none;">
-            <path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" stroke-linejoin="round" />
+          <svg class="icon-doom" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
+            <path d="M12 2.5L20 6.8v7.4c0 3.6-3.1 6.3-8 7.6-4.9-1.3-8-4-8-7.6V6.8L12 2.5z" />
+            <path d="M8.5 11.2L12 9.4l3.5 1.8" />
           </svg>
-          <span class="theme-label">Light</span>
+          <span class="theme-label">Stark</span>
         </button>
       </div>
     </div>
   </header>
+
+  <nav id="nav-capsule" class="arc-dock" aria-label="Primary navigation">
+    <svg class="arc-hud-svg" viewBox="-190 -185 380 220" aria-hidden="true">
+      <path class="arc-hud-arc" d="M -154 0 A 154 154 0 0 1 154 0" fill="none" />
+      <path class="arc-hud-ticks" d="M -134 0 A 134 134 0 0 1 134 0" fill="none" />
+      <line class="arc-tether t-0" x1="0" y1="0" x2="-142" y2="-48" />
+      <line class="arc-tether t-1" x1="0" y1="0" x2="-60" y2="-136" />
+      <line class="arc-tether t-2" x1="0" y1="0" x2="60" y2="-136" />
+      <line class="arc-tether t-3" x1="0" y1="0" x2="142" y2="-48" />
+    </svg>
+
+    <div id="nav-capsule-links" class="arc-satellites" role="menu">
+      <a class="arc-node n-0 cap-link" href="/" role="menuitem">
+        <span class="arc-node-orb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5.5v-6.5h-5V21H4a1 1 0 01-1-1v-9.5z" /></svg></span>
+        <span class="arc-node-label">Home</span>
+      </a>
+      <a class="arc-node n-1 cap-link" href="/scanner" role="menuitem">
+        <span class="arc-node-orb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L4 5.5v6c0 5.1 3.4 9.7 8 11 4.6-1.3 8-5.9 8-11v-6L12 2z" /><path d="M9 12l2 2 4-4" /></svg></span>
+        <span class="arc-node-label">Scanner</span>
+      </a>
+      <a class="arc-node n-2 cap-link active" href="/dashboard" role="menuitem" aria-current="page">
+        <span class="arc-node-orb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19h16M7 15v-4M12 15V7M17 15v-6" /></svg></span>
+        <span class="arc-node-label">Dashboard</span>
+      </a>
+      <a class="arc-node n-3 cap-link" href="/team" role="menuitem">
+        <span class="arc-node-orb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5" /><path d="M2.5 19c0-3.2 2.9-5.5 6.5-5.5s6.5 2.3 6.5 5.5" /><circle cx="17" cy="9" r="2.5" /><path d="M16.5 14c2.4.2 4.5 1.8 4.5 4.2" /></svg></span>
+        <span class="arc-node-label">Team</span>
+      </a>
+    </div>
+
+    <div class="arc-core-wrap">
+      <button id="arc-menu-btn" class="arc-core-btn" type="button" aria-expanded="false" aria-controls="nav-capsule-links" aria-label="Toggle navigation compass (Ctrl+K)">
+        <svg class="arc-icon" viewBox="0 0 40 40" fill="none" stroke="currentColor">
+          <circle cx="20" cy="20" r="18.6" stroke-width="0.9" opacity="0.52" />
+          <circle cx="20" cy="20" r="17.2" stroke-width="1.35" opacity="0.28" />
+          <circle class="arc-ring-outer" cx="20" cy="20" r="16.1" stroke-width="2.3" stroke-dasharray="3.2 6.916" opacity="0.92" />
+          <circle class="arc-ring-inner" cx="20" cy="20" r="13.7" stroke-width="0.85" stroke-dasharray="10.5 3.85" opacity="0.55" />
+          <line x1="9.6" y1="13.8" x2="4.6" y2="11" stroke-width="1.45" opacity="0.72" />
+          <line x1="30.4" y1="13.8" x2="35.4" y2="11" stroke-width="1.45" opacity="0.72" />
+          <line x1="20" y1="32.3" x2="20" y2="37.3" stroke-width="1.45" opacity="0.72" />
+          <path d="M9.6 13.8H30.4L20 32.3L9.6 13.8Z" stroke-width="2.2" stroke-linejoin="round" fill="currentColor" fill-opacity="0.1" />
+          <path d="M13.2 15.8H26.8L20 28.1L13.2 15.8Z" stroke-width="1.15" stroke-linejoin="round" fill="currentColor" fill-opacity="0.24" />
+          <circle cx="20" cy="20.4" r="5.3" stroke-width="0.9" stroke-dasharray="2 1.7" opacity="0.72" />
+          <circle cx="20" cy="20.4" r="3.7" stroke-width="0.95" opacity="0.88" fill="currentColor" fill-opacity="0.28" />
+          <circle class="arc-core-dot" cx="20" cy="20.4" r="2.2" fill="currentColor" stroke="none" />
+          <circle cx="20" cy="20.4" r="1.05" fill="#ffffff" stroke="none" />
+        </svg>
+      </button>
+      <span class="arc-core-tag">Dashboard</span>
+    </div>
+  </nav>
 
   <main class="page-section">
     <div class="container">
@@ -73,37 +93,12 @@
         <div>
           <h1 class="page-title">Model Dashboard</h1>
           <p class="page-sub">
-            Active model performance on held-out test splits and recent browser scan history.
+            These scores measure the two classifiers on held-out data. Guardian considers additional evidence before giving a verdict.
           </p>
         </div>
         <a class="btn-primary" href="/scanner">Run New Scan</a>
       </div>
 
-      <!-- Compact 4-stat Dataset Strip -->
-      <div class="kpi-strip">
-        <div class="kpi-tile">
-          <div class="kpi-label">URL Hosts</div>
-          <div id="kpi-url-rows" class="kpi-val">—</div>
-          <div class="kpi-note">PhiUSIIL unique hosts</div>
-        </div>
-        <div class="kpi-tile">
-          <div class="kpi-label">Email Records</div>
-          <div id="kpi-email-rows" class="kpi-val">—</div>
-          <div class="kpi-note">Seven merged corpora</div>
-        </div>
-        <div class="kpi-tile">
-          <div class="kpi-label">URL Features</div>
-          <div id="kpi-url-feats" class="kpi-val">—</div>
-          <div class="kpi-note">Host TF-IDF + lexical terms</div>
-        </div>
-        <div class="kpi-tile">
-          <div class="kpi-label">Email Features</div>
-          <div id="kpi-email-feats" class="kpi-val">—</div>
-          <div class="kpi-note">TF-IDF + OHE link flag</div>
-        </div>
-      </div>
-
-      <!-- 2 Clean Active Model Scorecards -->
       <div class="dash-grid-2">
         <div id="scorecard-url"></div>
         <div id="scorecard-email"></div>
@@ -123,32 +118,10 @@
         </section>
       </div>
 
-      <!-- 3 Core Evaluation & EDA Figures -->
-      <section id="eda" class="eda-section">
-        <div class="section-mini-head">
-          <h3>Calibration &amp; Heatmaps</h3>
-          <p class="table-sub">Key visual checks from training and EDA.</p>
-        </div>
-        <div class="fig-grid-3">
-          <figure class="fig-card">
-            <img src="/figures/url_calibration.png" alt="Observed phishing rate versus predicted URL probability" loading="lazy" />
-            <figcaption class="fig-label">URL probability calibration</figcaption>
-          </figure>
-          <figure class="fig-card">
-            <img src="/figures/06_phiusiil_heatmap.png" alt="PhiUSIIL numeric correlation heatmap" loading="lazy" />
-            <figcaption class="fig-label">PhiUSIIL Correlation Heatmap</figcaption>
-          </figure>
-          <figure class="fig-card">
-            <img src="/figures/12_email_heatmap.png" alt="Email numeric correlation heatmap" loading="lazy" />
-            <figcaption class="fig-label">Email Correlation Heatmap</figcaption>
-          </figure>
-        </div>
-      </section>
-
-      <!-- Recent Local Scan History -->
+      <!-- Recent scans -->
       <section id="history" class="panel-card">
-        <h3>Recent Local Scan History</h3>
-        <p class="table-sub">Stored inside this browser only.</p>
+        <h3>Recent scans</h3>
+        <p class="table-sub">Saved in this browser. Clear history to remove these results.</p>
         <div class="history-controls">
           <div class="history-control-group">
             <input id="history-search" class="field-input history-search" type="search" placeholder="Search scans..." />
@@ -156,7 +129,7 @@
               <button class="pill-btn active" type="button" data-filter="all">All</button>
               <button class="pill-btn" type="button" data-filter="URL">URL</button>
               <button class="pill-btn" type="button" data-filter="Email">Email</button>
-              <button class="pill-btn" type="button" data-filter="danger">Phishing</button>
+              <button class="pill-btn" type="button" data-filter="danger">High risk</button>
             </div>
           </div>
           <button id="clear-history-btn" class="btn-danger-ghost" type="button">Clear History</button>
@@ -170,7 +143,7 @@
                 <th>Type</th>
                 <th>Target</th>
                 <th>Verdict</th>
-                <th class="num-col">Raw ML</th>
+                <th class="num-col">ML score</th>
                 <th>Guardian</th>
               </tr>
             </thead>
@@ -184,16 +157,16 @@
   <footer class="site-footer">
     <div class="container footer-inner">
       <span>CyberShield-AI · Model Dashboard</span>
-      <span>Active models · Live /api/metrics</span>
+      <span>Test results from the saved models</span>
     </div>
   </footer>
 
   <script src="/assets/js/charts.js"></script>
   <script>
     (function initDashboard() {
-      let historyFilter = "all";
+      let activeFilter = "all";
 
-      function el(tag, className, text) {
+      function makeElement(tag, className, text) {
         const node = document.createElement(tag);
         if (className) node.className = className;
         if (text !== undefined && text !== null) node.textContent = String(text);
@@ -203,93 +176,108 @@
       function renderHistory() {
         const tbody = document.getElementById("history-tbody");
         const query = document.getElementById("history-search").value.trim().toLowerCase();
-        const items = window.CyberHistory ? window.CyberHistory.load() : [];
+        const savedScans = window.CyberHistory ? window.CyberHistory.load() : [];
 
-        const filtered = items.filter((item) => {
-          if (historyFilter === "URL" && item.type !== "URL") return false;
-          if (historyFilter === "Email" && item.type !== "Email") return false;
-          if (historyFilter === "danger" && item.risk_tier !== "danger") return false;
+        const matchingScans = savedScans.filter((scan) => {
+          if (activeFilter === "URL" && scan.type !== "URL") return false;
+          if (activeFilter === "Email" && scan.type !== "Email") return false;
+          if (activeFilter === "danger" && scan.risk_tier !== "danger") return false;
           if (query) {
-            const hay = (item.target + " " + item.prediction + " " + item.provider).toLowerCase();
-            if (!hay.includes(query)) return false;
+            const searchText = (scan.target + " " + scan.prediction + " " + scan.provider).toLowerCase();
+            if (!searchText.includes(query)) return false;
           }
           return true;
         });
 
-        if (!filtered.length) {
-          const tr = el("tr");
-          const td = el("td", "table-sub", items.length ? "No matching scans." : "No scans recorded yet. Visit Scanner to run your first check.");
-          td.colSpan = 6;
-          tr.appendChild(td);
-          tbody.replaceChildren(tr);
+        if (!matchingScans.length) {
+          const row = makeElement("tr");
+          const message = savedScans.length
+            ? "No matching scans."
+            : "No scans recorded yet. Visit Scanner to run your first check.";
+          const emptyCell = makeElement("td", "table-sub", message);
+          emptyCell.colSpan = 6;
+          row.appendChild(emptyCell);
+          tbody.replaceChildren(row);
           return;
         }
 
-        const rows = filtered.map((item) => {
-          const tr = el("tr");
-          tr.appendChild(el("td", "mono", item.time || "—"));
-          tr.appendChild(el("td", "", item.type || "—"));
-          tr.appendChild(el("td", "mono", (item.target || "—").slice(0, 48)));
-          const chipClass = item.risk_tier === "danger" ? "bad" : (item.risk_tier === "warning" || item.risk_tier === "warn") ? "warn" : "ok";
-          const vtd = el("td");
-          vtd.appendChild(el("span", "chip-tag " + chipClass, item.prediction || "—"));
-          tr.appendChild(vtd);
-          tr.appendChild(el("td", "num-col mono", Number(item.prob || 0).toFixed(1) + "%"));
-          tr.appendChild(el("td", "", item.provider || "Rule Guardian"));
-          return tr;
+        const tableRows = matchingScans.map((scan) => {
+          const row = makeElement("tr");
+          row.appendChild(makeElement("td", "mono", scan.time || "—"));
+          row.appendChild(makeElement("td", "", scan.type || "—"));
+          row.appendChild(makeElement("td", "mono", (scan.target || "—").slice(0, 48)));
+
+          const chipKind = scan.risk_tier === "danger"
+            ? "bad"
+            : (scan.risk_tier === "warning" || scan.risk_tier === "warn")
+              ? "warn"
+              : "ok";
+          const verdictCell = makeElement("td");
+          verdictCell.appendChild(makeElement("span", "chip-tag " + chipKind, scan.prediction || "—"));
+          row.appendChild(verdictCell);
+
+          row.appendChild(makeElement("td", "num-col mono", Number(scan.prob || 0).toFixed(1) + "%"));
+          row.appendChild(makeElement("td", "", scan.provider || "Rule Guardian"));
+          return row;
         });
-        tbody.replaceChildren(...rows);
+
+        tbody.replaceChildren(...tableRows);
       }
 
+      // Load saved model metrics from Flask
       fetch("/api/metrics")
-        .then((r) => r.json())
+        .then((response) => response.json())
         .then((metrics) => {
           if (!metrics.url || !metrics.email) throw Error("Incomplete release");
-          const u = metrics.url || {};
-          const e = metrics.email || {};
+          const urlData = metrics.url || {};
+          const emailData = metrics.email || {};
 
-          document.getElementById("kpi-url-rows").textContent = u.total_rows ? Number(u.total_rows).toLocaleString() : "—";
-          document.getElementById("kpi-email-rows").textContent = e.total_rows ? Number(e.total_rows).toLocaleString() : "—";
-          document.getElementById("kpi-url-feats").textContent = u.num_features ? Number(u.num_features).toLocaleString() : "—";
-          document.getElementById("kpi-email-feats").textContent = e.num_features ? Number(e.num_features).toLocaleString() : "—";
-
-          const uTestRows = u.test_rows ? Number(u.test_rows).toLocaleString() + " held-out hosts" : "Held-out split";
-          const eTestRows = e.test_rows ? Number(e.test_rows).toLocaleString() + " held-out emails" : "Held-out split";
+          const urlSplitText = urlData.test_rows
+            ? Number(urlData.test_rows).toLocaleString() + " held-out hosts"
+            : "Held-out split";
+          const emailSplitText = emailData.test_rows
+            ? Number(emailData.test_rows).toLocaleString() + " held-out emails"
+            : "Held-out split";
 
           window.renderModelScorecard(
             document.getElementById("scorecard-url"),
             "URL",
-            (u.models && u.models[0]) || null,
-            `Test accuracy on ${uTestRows}`,
+            (urlData.models && urlData.models[0]) || null,
+            `Test accuracy on ${urlSplitText}`,
             "accent"
           );
           window.renderModelScorecard(
             document.getElementById("scorecard-email"),
             "Email",
-            (e.models && e.models[0]) || null,
-            `Test accuracy on ${eTestRows}`,
+            (emailData.models && emailData.models[0]) || null,
+            `Test accuracy on ${emailSplitText}`,
             "sky"
           );
 
-          document.getElementById("cm-url-sub").textContent = (u.best_model || "URL model") + " · " + uTestRows;
-          document.getElementById("cm-email-sub").textContent = (e.best_model || "Email model") + " · " + eTestRows;
+          document.getElementById("cm-url-sub").textContent = "Test domains were kept separate from training domains.";
+          document.getElementById("cm-email-sub").textContent = "Duplicate messages were excluded from the test set.";
 
-          window.renderConfusionMatrix(document.getElementById("cm-url"), u.best_confusion_matrix, "Safe", "Phishing");
-          window.renderConfusionMatrix(document.getElementById("cm-email"), e.best_confusion_matrix, "Safe", "Phishing");
+          window.renderConfusionMatrix(document.getElementById("cm-url"), urlData.best_confusion_matrix, "Safe", "Phishing");
+          window.renderConfusionMatrix(document.getElementById("cm-email"), emailData.best_confusion_matrix, "Safe", "Phishing");
         })
         .catch(() => {
-          document.getElementById("scorecard-url").replaceChildren(el("p", "err-banner", "Failed to load /api/metrics."));
+          document.getElementById("scorecard-url").replaceChildren(
+            makeElement("p", "err-banner", "Failed to load /api/metrics.")
+          );
         });
 
       document.getElementById("history-search").addEventListener("input", renderHistory);
-      document.getElementById("history-filters").querySelectorAll(".pill-btn").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          document.getElementById("history-filters").querySelectorAll(".pill-btn").forEach((b) => b.classList.remove("active"));
-          btn.classList.add("active");
-          historyFilter = btn.dataset.filter;
+      document.getElementById("history-filters").querySelectorAll(".pill-btn").forEach((pill) => {
+        pill.addEventListener("click", () => {
+          document.getElementById("history-filters").querySelectorAll(".pill-btn").forEach((other) => {
+            other.classList.remove("active");
+          });
+          pill.classList.add("active");
+          activeFilter = pill.dataset.filter;
           renderHistory();
         });
       });
+
       document.getElementById("clear-history-btn").addEventListener("click", () => {
         if (window.CyberHistory) window.CyberHistory.clear();
         renderHistory();

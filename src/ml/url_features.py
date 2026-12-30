@@ -1,24 +1,28 @@
-"""Extra facts for the scanner. This module never visits a page."""
+"""Extra readable URL counts and checks for the scanner UI (never visits the page)."""
 from urllib.parse import unquote, urlsplit
 
-# Words commonly seen inside fake or phishing links
+# Common words seen inside phishing or fake links
 SUSPICIOUS_WORDS = [
     "login", "signin", "verify", "secure", "account", "update", "bank",
     "paypal", "password", "confirm", "free", "bonus", "urgent", "suspended",
 ]
 
-def url_clues(url, intel, row):
-    """Explain the submitted address using simple counts and checks."""
+
+def url_clues(url, intel, model_row):
+    """Return simple counts and warning flags derived from the URL string."""
     parts = urlsplit(url)
     host = parts.hostname
+    root = intel["root_domain"]
     digits = sum(ch.isdigit() for ch in url)
     letters = sum(ch.isalpha() for ch in url)
     special = len(url) - digits - letters
-    root = intel["root_domain"]
+    query_text = unquote(parts.query)
+    path_text = unquote(parts.path).lower()
+
     return {
         "url_length": len(url),
         "domain_length": len(host),
-        "tld_length": len(row["ending"]),
+        "tld_length": len(model_row["ending"]),
         "is_https": int(parts.scheme == "https"),
         "has_www": int(host.startswith("www.")),
         "is_domain_ip": int(intel["is_ip"]),
@@ -35,7 +39,7 @@ def url_clues(url, intel, row):
         "num_equals": url.count("="),
         "num_qmarks": url.count("?"),
         "num_at": url.count("@"),
-        "num_suspicious_words": row["sensitive_terms"],
-        "external_redirect": "://" in unquote(parts.query),
-        "executable": unquote(parts.path).lower().endswith((".exe", ".msi", ".apk", ".bat", ".scr")),
+        "num_suspicious_words": model_row["sensitive_terms"],
+        "external_redirect": "://" in query_text,
+        "executable": path_text.endswith((".exe", ".msi", ".apk", ".bat", ".scr")),
     }
