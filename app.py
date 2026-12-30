@@ -1,24 +1,22 @@
-"""
-app.py
-Simple Flask web server for CyberShield-AI (URL + Email Phishing Detection).
-  - Layer 1 (src/ml/url_intel.py): Tranco Top 100k + optional safe SSL/RDAP/HTML check
-  - Layer 2 (output/ml_data/*.pkl): Winning ML models with One-Hot Encoding:
-      * URL   : LightGBM (url_model_phiusiil.pkl, PhiUSIIL 57 cols -> 49 numeric + OHE TLD)
-      * Email : Linear SVM (email_model_ohe.pkl, TF-IDF + OHE urls flag)
-  - Layer 3 (src/ml/guardian_llm.py): Plain-English verdict (Ollama or Rule fallback)
-Run with: python app.py
-"""
-
+"""CyberShield Flask API. Load release artifacts independently and fail closed."""
+import hashlib
+import io
 import json
-import re
+import math
+import threading
+import time
+from functools import lru_cache
+
 from pathlib import Path
 
 import joblib
 import pandas as pd
+import sklearn
 from flask import Flask, jsonify, redirect, render_template, request, send_from_directory
 
 from src.ml.guardian_llm import guardian_decide_email, guardian_decide_url
-from src.ml.url_features import extract_phiusiil_row, extract_url_features
+from src.ml.inputs import LINK_PATTERN, model_features, normalize_url
+from src.ml.url_features import url_clues
 from src.ml.url_intel import inspect_url_intel
 
 # Project folders
@@ -34,24 +32,107 @@ app = Flask(
     static_url_path="/assets",
 )
 
-# Load trained models, PhiUSIIL stats, and evaluation metrics once at startup
-URL_MODEL = joblib.load(ML_DIR / "url_model_phiusiil.pkl")
-EMAIL_MODEL = joblib.load(ML_DIR / "email_model_ohe.pkl")
-PHIUSIIL_STATS = json.loads((ML_DIR / "phiusiil_stats.json").read_text(encoding="utf-8"))
-METRICS = json.loads((ML_DIR / "metrics.json").read_text(encoding="utf-8"))
+app.config["MAX_CONTENT_LENGTH"] = 128 * 1024
+try:
+    METRICS = json.loads((ML_DIR / "release.json").read_text(encoding="utf-8"))
+    if not isinstance(METRICS, dict):
+        METRICS = {}
+except (OSError, ValueError):
+    METRICS = {}
 
-# Regex pattern to find web links pasted inside an email body
-LINK_PATTERN = re.compile(r"(?:https?://|www\.)[^\s<>'\"()]+", re.IGNORECASE)
+
+def load_model(kind, filename):
+    try:
+        metadata = METRICS[kind]
+        blob = (ML_DIR / filename).read_bytes()
+        if (metadata["artifact"] != filename or metadata["sklearn"] != sklearn.__version__
+                or hashlib.sha256(blob).hexdigest() != metadata["sha256"]):
+            raise ValueError
+        model = joblib.load(io.BytesIO(blob))
+        if list(model.classes_) != [0, 1]:
+            raise ValueError
+        return model
+    except Exception:
+        app.logger.error("%s model unavailable. Check release files and versions.", kind)
+        return None
+
+
+URL_MODEL = load_model("url", "url_best.pkl")
+EMAIL_MODEL = load_model("email", "email_model_ohe.pkl")
+LIMITS = {}
+LIMIT_LOCK = threading.Lock()
+
+
+@app.before_request
+def limit_scans():
+    if request.endpoint not in ("api_scan_url", "api_scan_email"):
+        return
+    now = time.monotonic()
+    key = request.remote_addr
+    with LIMIT_LOCK:
+        if len(LIMITS) >= 4096:
+            for addr, (start, _) in list(LIMITS.items()):
+                if now - start >= 60:
+                    del LIMITS[addr]
+        start, count = LIMITS.get(key, (now, 0))
+        if now - start >= 60:
+            start, count = now, 0
+        if count >= 30 or (len(LIMITS) >= 4096 and key not in LIMITS):
+            return jsonify(error="Scan limit reached. Retry in one minute."), 429, {"Retry-After": "60"}
+        LIMITS[key] = (start, count+1)
+
+
+@app.after_request
+def private_response(response):
+    if request.path.startswith("/api/"):
+        response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+@app.errorhandler(413)
+def oversized(_error):
+    return jsonify(error="Request exceeds 128 KiB."), 400
+
+
+class ModelUnavailable(Exception):
+    pass
+
+
+@app.errorhandler(ModelUnavailable)
+def unavailable(_error):
+    return jsonify(error="Required classifier unavailable. Check model files or retry later."), 503
+
+
+def probability(model, values):
+    try:
+        score = float(model.predict_proba(values)[0, 1])
+        if not math.isfinite(score) or not 0 <= score <= 1:
+            raise ValueError
+        return score * 100
+    except Exception:
+        raise ModelUnavailable from None
+
+
+def scan_input(fields):
+    try:
+        data = request.get_json(silent=True)
+    except RecursionError:
+        return None
+    if (not isinstance(data, dict)
+            or any(type(data.get(k, False)) is not bool for k in ("live_check", "use_llm"))
+            or any(not isinstance(data.get(k, ""), str) for k in fields)):
+        return None
+    try:
+        for field in fields:
+            data.get(field, "").encode("utf-8")
+    except UnicodeError:
+        return None
+    return data
 
 
 def _sort_by_strength(item):
     """Sort key: rank words by biggest impact (positive or negative)."""
     return abs(item[0])
-
-
-def _sort_by_importance(item):
-    """Sort key: rank feature importances from highest to lowest."""
-    return item[0]
 
 
 def _top_email_words(combined_text, top_k=6):
@@ -69,13 +150,15 @@ def _top_email_words(combined_text, top_k=6):
     total_coefs = None
     count = len(clf.calibrated_classifiers_)
     for cc in clf.calibrated_classifiers_:
+        if not hasattr(cc.estimator, "coef_"):
+            return []
         coef = cc.estimator.coef_[0]
         total_coefs = coef.copy() if total_coefs is None else total_coefs + coef
     avg_coefs = total_coefs / count
 
     vec = tfidf.transform([combined_text])
     row = vec.tocoo()
-    vocab = tfidf.get_feature_names_out()
+    vocab = vocabulary(tfidf)
 
     scored = []
     for col, val in zip(row.col, row.data):
@@ -89,46 +172,47 @@ def _top_email_words(combined_text, top_k=6):
     return output
 
 
-def _top_url_features(row_dict, top_k=5):
-    """Return the top PhiUSIIL features noticed by the LightGBM model."""
-    prep = URL_MODEL.named_steps.get("preprocess")
-    clf = URL_MODEL.named_steps.get("clf")
-    if prep is None or clf is None or not hasattr(clf, "feature_importances_"):
+@lru_cache(maxsize=2)
+def vocabulary(vectorizer):
+    return vectorizer.get_feature_names_out()
+
+
+def url_contributions(frame):
+    """Feature value times coefficient gives a contribution before calibration."""
+    pipeline = URL_MODEL.estimator.estimator
+    classifier = pipeline["classifier"]
+    if not hasattr(classifier, "coef_"):
         return []
-
-    names = prep.get_feature_names_out()
-    imps = clf.feature_importances_
-    scored = []
-    for idx, val in enumerate(imps):
-        if val > 0:
-            clean_name = str(names[idx]).replace("num__", "").replace("cat__", "")
-            scored.append((float(val), clean_name))
-    scored.sort(key=_sort_by_importance, reverse=True)
-
-    output = []
-    for _, name in scored[:top_k]:
-        output.append({"word": name, "direction": "safe"})
-    return output
+    encoder = pipeline["features"]
+    names = vocabulary(encoder)
+    values = encoder.transform(frame).tocoo()
+    terms = []
+    for column, value in zip(values.col, values.data):
+        effect = float(value * classifier.coef_[0, column])
+        name = names[column].split("__", 1)[-1]
+        terms.append((effect, name))
+    terms.sort(key=_sort_by_strength, reverse=True)
+    return [dict(word=name, contribution=effect, direction="phishing" if effect > 0 else "safe")
+            for effect, name in terms[:5]]
 
 
-def predict_single_url(url, live_check=False, use_llm=False):
-    """Run all 3 layers (Layer 1 intel + Layer 2 LightGBM + Layer 3 Guardian) on one URL."""
-    intel = inspect_url_intel(url, live_check=live_check)
-    html_snippet = intel.pop("_html_snippet", None)
-    feats = extract_url_features(url)
-
-    # Layer 2: Build the 50 PhiUSIIL columns (49 numeric + TLD) and run LightGBM
-    row_dict = extract_phiusiil_row(url, PHIUSIIL_STATS, html_text=html_snippet)
-    url_df = pd.DataFrame([row_dict])
-    ml_pred = int(URL_MODEL.predict(url_df)[0])
-    ml_prob = float(URL_MODEL.predict_proba(url_df)[0][1])
-    ml_prob_pct = round(ml_prob * 100, 1)
-
-    # Layer 3: Combine Layer 1 + Layer 2 into a final verdict and advice
+def predict_single_url(url, live_check=False, use_llm=False, deadline=None):
+    url = normalize_url(url)
+    if URL_MODEL is None:
+        raise ModelUnavailable
+    intel = inspect_url_intel(url, live_check, deadline)
+    row = model_features(url)
+    feats = url_clues(url, intel, row)
+    frame = pd.DataFrame([row])
+    ml_prob_pct = probability(URL_MODEL, frame)
     guardian = guardian_decide_url(url, intel, ml_prob_pct, feats, use_llm=use_llm)
 
     # Collect simple human-readable warning signs
     clues = []
+    if feats["external_redirect"]:
+        clues.append("Contains a second URL in the query")
+    if feats["executable"]:
+        clues.append("Path ends in a program or installer extension")
     if feats["is_https"] == 0:
         clues.append("Does not use HTTPS encryption")
     if feats["is_domain_ip"] == 1:
@@ -141,23 +225,18 @@ def predict_single_url(url, live_check=False, use_llm=False):
         clues.append(f"Many digits in URL ({feats['num_digits']})")
     if feats["num_suspicious_words"] > 0:
         clues.append(f"Contains {feats['num_suspicious_words']} suspicious keyword(s)")
-    if feats["num_at"] > 0:
-        clues.append("Contains '@' symbol (possible redirect trick)")
-
-    if guardian["risk_tier"] == "danger":
-        is_malicious = 1
-    else:
-        is_malicious = 0
 
     return {
         "url": url,
         "prediction": guardian["verdict"],
         "risk_tier": guardian["risk_tier"],
-        "is_malicious": is_malicious,
-        "ml_pred": ml_pred,
+        "is_malicious": int(guardian["risk_tier"] == "danger"),
+        "ml_pred": int(ml_prob_pct >= 50),
+        "model": METRICS["url"]["best_model"],
+        "model_version": METRICS["url"]["sha256"][:12],
         "phishing_probability": ml_prob_pct,
         "clues": clues,
-        "top_chunks": _top_url_features(row_dict),
+        "top_chunks": url_contributions(frame),
         "layer1_intel": intel,
         "layer3_guardian": guardian,
         "features": feats,
@@ -182,6 +261,12 @@ def dashboard():
     return render_template("dashboard.html")
 
 
+@app.route("/team")
+def team():
+    """Serve the Creators / Team page."""
+    return render_template("team.html")
+
+
 @app.route("/models")
 def models_page():
     """Redirect legacy /models route to the merged Dashboard & Models page."""
@@ -202,80 +287,78 @@ def serve_figure(filename):
 
 @app.route("/api/metrics")
 def api_metrics():
-    """Return model evaluation metrics from metrics.json."""
+    """Return model evaluation metrics from release.json."""
+    if URL_MODEL is None or EMAIL_MODEL is None:
+        return jsonify(error="Model release incomplete or mismatched."), 503
     return jsonify(METRICS)
 
 
-@app.route("/api/scan-url", methods=["POST"])
+@app.post("/api/scan-url")
 def api_scan_url():
-    """Handle URL scan requests sent by the frontend."""
-    data = request.get_json(silent=True) or {}
-    url = str(data.get("url", "")).strip()
-    live_check = bool(data.get("live_check", False))
-    use_llm = bool(data.get("use_llm", False))
-
-    if not url:
-        return jsonify({"error": "Please enter a URL to scan."}), 400
-    if len(url) > 2048:
-        return jsonify({"error": "URL is too long (max 2048 characters)."}), 400
-
-    result = predict_single_url(url, live_check=live_check, use_llm=use_llm)
+    data = scan_input(["url"])
+    if data is None:
+        return jsonify(error="Send a JSON object with a URL string and boolean options."), 400
+    try:
+        url = normalize_url(data.get("url"))
+    except ValueError as exc:
+        return jsonify(error=str(exc)), 400
+    result = predict_single_url(
+        url,
+        live_check=data.get("live_check", False),
+        use_llm=data.get("use_llm", False),
+    )
     return jsonify(result)
 
 
-@app.route("/api/scan-email", methods=["POST"])
+def email_links(text):
+    """Remove trailing punctuation and keep the first copy of each link."""
+    links = []
+    for match in LINK_PATTERN.findall(text):
+        url = match.rstrip(".,;:")
+        if url not in links:
+            links.append(url)
+    return links
+
+
+@app.post("/api/scan-email")
 def api_scan_email():
-    """Handle Email scan requests sent by the frontend."""
-    data = request.get_json(silent=True) or {}
-    subject = str(data.get("subject", "")).strip()
-    body = str(data.get("body", "")).strip()
-    live_check = bool(data.get("live_check", False))
-    use_llm = bool(data.get("use_llm", False))
+    data = scan_input(["subject", "body"])
+    if data is None:
+        return jsonify(error="Send email text as strings and options as booleans."), 400
+    subject, body = data.get("subject", ""), data.get("body", "")
+    if len(subject) > 300 or len(body) > 10000:
+        return jsonify(error="Subject limit is 300 characters and body limit is 10,000."), 400
+    if len(subject.strip()) + len(body.strip()) < 10:
+        return jsonify(error="Please enter at least 10 characters of email text."), 400
 
-    if len(subject) + len(body) < 10:
-        return jsonify({"error": "Please enter at least 10 characters of email text."}), 400
-
-    # Layer 1: Extract up to 5 unique links from the email
-    found_links = LINK_PATTERN.findall(subject + " " + body)
-    unique_links = []
-    for link in found_links:
-        clean_link = link.rstrip(".,;:")
-        if clean_link not in unique_links:
-            unique_links.append(clean_link)
-        if len(unique_links) == 5:
+    combined = (subject + " " + body).strip()
+    links = email_links(combined)
+    frame = pd.DataFrame([{"text_all": combined, "urls": "1" if links else "0"}])
+    score = probability(EMAIL_MODEL, frame)
+    scanned = []
+    deadline = time.monotonic() + 4
+    for link in links[:5]:
+        try:
+            url = normalize_url(link)
+        except ValueError:
+            continue
+        try:
+            result = predict_single_url(
+                url,
+                live_check=data.get("live_check", False),
+                deadline=deadline,
+            )
+            scanned.append(result)
+        except ModelUnavailable:
+            # Retain the email score and warn about unassessed links.
             break
-
-    # Layer 2: Predict phishing probability using Linear SVM (TF-IDF + One-Hot urls flag)
-    combined = (subject + " " + body[:10000]).strip()
-    has_url_flag = "1" if len(found_links) > 0 else "0"
-    email_df = pd.DataFrame([{"text_all": combined, "urls": has_url_flag}])
-    ml_pred = int(EMAIL_MODEL.predict(email_df)[0])
-    ml_prob = float(EMAIL_MODEL.predict_proba(email_df)[0][1])
-    ml_prob_pct = round(ml_prob * 100, 1)
-
-    # Scan each extracted link using the PhiUSIIL URL engine
-    scanned_links = []
-    for link in unique_links:
-        scanned_links.append(predict_single_url(link, live_check=live_check, use_llm=False))
-
-    # Layer 3: Final verdict combining email ML score + embedded URL results
-    guardian = guardian_decide_email(subject, body, ml_prob_pct, scanned_links, use_llm=use_llm)
-
-    if guardian["risk_tier"] == "danger":
-        is_malicious = 1
-    else:
-        is_malicious = 0
-
-    return jsonify({
-        "prediction": guardian["verdict"],
-        "risk_tier": guardian["risk_tier"],
-        "is_malicious": is_malicious,
-        "ml_pred": ml_pred,
-        "phishing_probability": ml_prob_pct,
-        "top_words": _top_email_words(combined, top_k=6),
-        "extracted_urls": scanned_links,
-        "layer3_guardian": guardian,
-    })
+    skipped = len(links) - len(scanned)
+    guardian = guardian_decide_email(subject, body, score, scanned, data.get("use_llm", False), skipped)
+    return jsonify(prediction=guardian["verdict"], risk_tier=guardian["risk_tier"],
+                   is_malicious=int(guardian["risk_tier"] == "danger"), ml_pred=int(score >= 50),
+                   model=METRICS["email"]["best_model"], model_version=METRICS["email"]["sha256"][:12],
+                   phishing_probability=score, top_words=_top_email_words(combined),
+                   extracted_urls=scanned, skipped_links=skipped, layer3_guardian=guardian)
 
 
 if __name__ == "__main__":

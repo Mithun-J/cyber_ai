@@ -16,15 +16,40 @@
     <div class="container header-inner">
       <a class="brand" href="/">
         <span class="brand-mark">
-          <img class="brand-logo" src="/assets/img/logo.svg" alt="CyberShield-AI logo" width="36" height="36" />
+          <img class="brand-logo" src="/assets/img/logo.svg" alt="CyberShield-AI logo" width="38" height="38" />
         </span>
         <span class="brand-word">CyberShield<span>-AI</span></span>
       </a>
 
-      <nav class="nav-links" aria-label="Primary navigation">
-        <a class="nav-link active" href="/" aria-current="page">Home</a>
-        <a class="nav-link" href="/scanner">Scanner</a>
-        <a class="nav-link" href="/dashboard">Dashboard</a>
+      <nav id="nav-capsule" class="nav-capsule" aria-label="Primary navigation">
+        <button id="arc-menu-btn" class="arc-reactor-btn" type="button" aria-expanded="false" aria-controls="nav-capsule-links" aria-label="Toggle navigation menu">
+          <svg class="arc-icon" viewBox="0 0 40 40" fill="none" stroke="currentColor">
+            <circle class="arc-ring-outer" cx="20" cy="20" r="17" stroke-width="1.6" stroke-dasharray="8 4" opacity="0.88" />
+            <circle cx="20" cy="20" r="13.5" stroke-width="1.2" opacity="0.45" />
+            <path d="M10.8 14.5H29.2L20 31.2L10.8 14.5Z" stroke-width="2.1" stroke-linejoin="round" fill="currentColor" fill-opacity="0.14" />
+            <circle cx="20" cy="20.4" r="5.6" stroke-width="1.2" opacity="0.7" />
+            <circle class="arc-core-dot" cx="20" cy="20.4" r="3.4" fill="currentColor" stroke="none" />
+          </svg>
+        </button>
+
+        <div id="nav-capsule-links" class="nav-capsule-links" role="menu">
+          <a class="cap-link active" href="/" role="menuitem" aria-current="page">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5.5v-6.5h-5V21H4a1 1 0 01-1-1v-9.5z" /></svg>
+            <span>Home</span>
+          </a>
+          <a class="cap-link" href="/scanner" role="menuitem">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L4 5.5v6c0 5.1 3.4 9.7 8 11 4.6-1.3 8-5.9 8-11v-6L12 2z" /><path d="M9 12l2 2 4-4" /></svg>
+            <span>Scanner</span>
+          </a>
+          <a class="cap-link" href="/dashboard" role="menuitem">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19h16M7 15v-4M12 15V7M17 15v-6" /></svg>
+            <span>Dashboard</span>
+          </a>
+          <a class="cap-link" href="/team" role="menuitem">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5" /><path d="M2.5 19c0-3.2 2.9-5.5 6.5-5.5s6.5 2.3 6.5 5.5" /><circle cx="17" cy="9" r="2.5" /><path d="M16.5 14c2.4.2 4.5 1.8 4.5 4.2" /></svg>
+            <span>Team</span>
+          </a>
+        </div>
       </nav>
 
       <div class="header-actions">
@@ -42,136 +67,167 @@
     </div>
   </header>
 
-  <main class="hero-page">
-    <div class="container">
-      <section class="hero-top">
-        <div class="hero-kicker">
-          <span class="kicker-dot" aria-hidden="true"></span>
-          <span>3-Layer Local Phishing Defense</span>
-        </div>
+  <main>
+    <section class="hero-page">
+      <div class="container">
+        <div class="hero-top">
+          <h1 class="hero-title">
+            Spot phishing
+            <span class="line-dim">before you click</span>
+          </h1>
 
-        <h1 class="hero-title">
-          Defend every link
-          <span class="line-dim">and email with AI</span>
-        </h1>
+          <p class="hero-sub">
+            Flask receives your scan and combines domain reputation, machine learning and Guardian rules. History stays in this browser.
+          </p>
 
-        <p class="hero-sub">
-          Inspect suspicious URLs and emails through Tranco reputation checks, tuned ML classifiers, and plain-English guidance—locally, without storing private data.
-        </p>
-
-        <div class="bracket-tabs" role="navigation" aria-label="Quick launch">
-          <a class="bracket-tab is-active" href="/scanner">Scan a URL</a>
-          <a class="bracket-tab" href="/scanner?mode=email">Scan an Email</a>
-          <a class="bracket-tab" href="/dashboard">Dashboard &amp; Models</a>
-        </div>
-      </section>
-
-      <section class="cyber-strip" aria-label="Core modules">
-        <a class="cyber-panel is-featured" href="/scanner?live=1">
-          <div>
-            <div class="panel-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                <path d="M12 2L4 5.5v6c0 5.1 3.4 9.7 8 11 4.6-1.3 8-5.9 8-11v-6L12 2z" />
-                <path d="M12 8v4M12 16h.01" stroke-linecap="round" />
-              </svg>
-            </div>
-            <div class="panel-body">
-              <h2 class="panel-title">Live URL Shield</h2>
-              <p class="panel-desc">Tranco Top 100k lookup, optional read-only SSL/RDAP checks, and tuned LightGBM risk scoring.</p>
-            </div>
-          </div>
-          <div class="panel-arrow">
-            <span>Open Scanner</span>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M7 7l10 10M17 7v10H7" stroke-linecap="round" stroke-linejoin="round" />
-            </svg>
-          </div>
-        </a>
-
-        <a class="cyber-panel" href="/scanner?mode=email">
-          <div>
-            <div class="panel-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                <rect x="3" y="5" width="18" height="14" rx="2" />
-                <path d="M3 7l9 6 9-6" stroke-linejoin="round" />
-              </svg>
-            </div>
-            <div class="panel-body">
-              <h2 class="panel-title">Email Analyzer</h2>
-              <p class="panel-desc">Calibrated Linear SVM scans email text, flags suspicious words, and inspects embedded links.</p>
-            </div>
-          </div>
-          <div class="panel-arrow">
-            <span>Inspect Email</span>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M7 7l10 10M17 7v10H7" stroke-linecap="round" stroke-linejoin="round" />
-            </svg>
-          </div>
-        </a>
-
-        <div class="cyber-panel cyber-hub" aria-hidden="true">
-          <div class="radar-wrap">
-            <div class="radar-square s1"></div>
-            <div class="radar-square s2"></div>
-            <div class="radar-square s3"></div>
-            <span class="radar-tag tag-threat">Phishing Blocked</span>
-            <div class="radar-core">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                <path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6L5.6 18.4" stroke-linecap="round" />
-              </svg>
-            </div>
-            <span class="radar-tag tag-safe">Tranco Verified</span>
+          <div class="bracket-tabs" role="navigation" aria-label="Quick launch">
+            <a class="bracket-tab is-active" href="/scanner">Scan a URL</a>
+            <a class="bracket-tab" href="/scanner?mode=email">Scan an Email</a>
           </div>
         </div>
 
-        <a class="cyber-panel" href="/dashboard">
-          <div>
-            <div class="panel-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                <path d="M4 19h16M7 15v-4M12 15V7M17 15v-6" stroke-linecap="round" />
+        <div class="cyber-strip" aria-label="Core modules">
+          <a class="cyber-panel" href="/scanner">
+            <div>
+              <div class="panel-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 2L4 5.5v6c0 5.1 3.4 9.7 8 11 4.6-1.3 8-5.9 8-11v-6L12 2z" />
+                  <path d="M9 12l2 2 4-4" />
+                </svg>
+              </div>
+              <div class="panel-body">
+                <h2 class="panel-title">URL Scanner</h2>
+                <p class="panel-desc">Tranco Top 1 million lookup, optional read-only SSL/RDAP checks, and URL scoring.</p>
+              </div>
+            </div>
+            <div class="panel-arrow">
+              <span>Open Scanner</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M7 17L17 7M9 7h8v8" />
               </svg>
             </div>
-            <div class="panel-body">
-              <h2 class="panel-title">Models &amp; Metrics</h2>
-              <p class="panel-desc">Top 3 classifiers, train/test splits, GridSearchCV tuning, and confusion matrices.</p>
-            </div>
-          </div>
-          <div class="panel-arrow">
-            <span>Open Dashboard</span>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M7 7l10 10M17 7v10H7" stroke-linecap="round" stroke-linejoin="round" />
-            </svg>
-          </div>
-        </a>
+          </a>
 
-        <a class="cyber-panel" href="/dashboard#eda">
-          <div>
-            <div class="panel-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z" stroke-linejoin="round" />
-                <path d="M12 12l8-4.5M12 12v9M12 12L4 7.5" stroke-linejoin="round" />
+          <a class="cyber-panel tone-sky" href="/scanner?mode=email">
+            <div>
+              <div class="panel-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="5" width="18" height="14" rx="2" />
+                  <path d="M3 7l9 6 9-6" />
+                </svg>
+              </div>
+              <div class="panel-body">
+                <h2 class="panel-title">Email Check</h2>
+                <p class="panel-desc">Scans message text for phishing phrases and checks every embedded link automatically.</p>
+              </div>
+            </div>
+            <div class="panel-arrow">
+              <span>Check Email</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M7 17L17 7M9 7h8v8" />
               </svg>
             </div>
-            <div class="panel-body">
-              <h2 class="panel-title">EDA &amp; Scan Log</h2>
-              <p class="panel-desc">Feature importance, correlation heatmaps, and local browser scan history.</p>
+          </a>
+
+          <a class="cyber-panel" href="/dashboard">
+            <div>
+              <div class="panel-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4 19h16M7 15v-4M12 15V7M17 15v-6" />
+                </svg>
+              </div>
+              <div class="panel-body">
+                <h2 class="panel-title">Model Results</h2>
+                <p class="panel-desc">Active classifiers, test accuracy, confusion matrices, and key heatmaps.</p>
+              </div>
             </div>
+            <div class="panel-arrow">
+              <span>View Dashboard</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M7 17L17 7M9 7h8v8" />
+              </svg>
+            </div>
+          </a>
+
+          <a class="cyber-panel tone-sky" href="/team">
+            <div>
+              <div class="panel-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="9" cy="8" r="3.5" />
+                  <path d="M2.5 19c0-3.2 2.9-5.5 6.5-5.5s6.5 2.3 6.5 5.5" />
+                  <circle cx="17" cy="9" r="2.5" />
+                  <path d="M16.5 14c2.4.2 4.5 1.8 4.5 4.2" />
+                </svg>
+              </div>
+              <div class="panel-body">
+                <h2 class="panel-title">Creators</h2>
+                <p class="panel-desc">Meet the three students behind the datasets, models, and Flask web app.</p>
+              </div>
+            </div>
+            <div class="panel-arrow">
+              <span>Meet the Team</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M7 17L17 7M9 7h8v8" />
+              </svg>
+            </div>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <section class="home-section">
+      <div class="container">
+        <div class="section-intro">
+          <h2>How Every Check Works</h2>
+          <p>Three straightforward steps turn a raw link or message into a clear safety decision with optional live requests to the target site.</p>
+        </div>
+
+        <div class="step-grid-3">
+          <div class="step-card">
+            <div class="step-num">01</div>
+            <h3>Reputation &amp; Link Check</h3>
+            <p>Matches root domains against the offline Tranco Top 1 million list and optionally performs read-only SSL, domain age, and title checks.</p>
           </div>
-          <div class="panel-arrow">
-            <span>View Insights</span>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M7 7l10 10M17 7v10H7" stroke-linecap="round" stroke-linejoin="round" />
-            </svg>
+          <div class="step-card">
+            <div class="step-num">02</div>
+            <h3>Trained Classifiers</h3>
+            <p>Scores URL patterns with the winning classifier and email wording with calibrated Linear SVM (TF-IDF + One-Hot Encoding).</p>
           </div>
-        </a>
-      </section>
-    </div>
+          <div class="step-card">
+            <div class="step-num">03</div>
+            <h3>Plain-English Verdict</h3>
+            <p>Guardian weighs the evidence and explains its Safe, Caution or High Risk verdict.</p>
+          </div>
+        </div>
+
+        <div class="stat-band">
+          <div class="stat-pill-card">
+            <strong>219,020</strong>
+            <span>Unique URL hosts modeled</span>
+          </div>
+          <div class="stat-pill-card">
+            <strong>200,420</strong>
+            <span>Unique emails across 7 datasets</span>
+          </div>
+          <div class="stat-pill-card">
+            <strong>Local history</strong>
+            <span>Stays inside your browser only</span>
+          </div>
+        </div>
+
+        <div class="home-cta-row">
+          <a class="btn-primary" href="/scanner">Try the Scanner</a>
+          <a class="btn-ghost" href="/dashboard">See Model Dashboard</a>
+          <a class="btn-ghost" href="/team">Meet the Creators</a>
+        </div>
+      </div>
+    </section>
   </main>
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <span>CyberShield-AI · Local Flask Engine</span>
-      <span class="mono">PhiUSIIL 57-col · Seven Email Datasets · Zero Cloud Storage</span>
+      <span>CyberShield-AI · Flask Engine</span>
+      <span>PhiUSIIL hosts · Seven Email Datasets · Optional live checks</span>
     </div>
   </footer>
 </body>

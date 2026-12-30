@@ -1,230 +1,170 @@
-"""
-src/ml/url_intel.py
-Layer 1: Domain Reputation & Optional Safe Live Checks.
-  - Looks up the exact root domain in the offline Tranco Top 100k list.
-  - Optional live checks: SSL certificate, domain age (RDAP), and page <title>.
-  - Security: blocks private/local IPs (SSRF protection) and never runs JavaScript.
-"""
-
+"""Layer 1. Offline Tranco and optional bounded, address-pinned HTTP checks."""
 import csv
 import datetime
+import http.client
+import io
+import zipfile
 import ipaddress
 import json
 import re
 import socket
 import ssl
-import urllib.request
+import threading
+import time
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import quote, urlsplit
 
-# Path to the offline Tranco Top 100k website ranking file
-ROOT = Path(__file__).resolve().parents[2]
-TRANCO_PATH = ROOT / "output" / "ml_data" / "tranco_top100k.csv"
+from .inputs import normalize_url, root_domain
 
-# Common two-part endings so "www.amazon.co.uk" gives root domain "amazon.co.uk"
-MULTI_PART_TLDS = {
-    "co.in", "org.in", "net.in", "gov.in", "ac.in", "nic.in", "edu.in",
-    "co.uk", "org.uk", "ac.uk", "gov.uk", "com.au", "net.au", "co.jp", "com.br",
-}
-
-# Simple regex patterns to read page title and detect password input boxes
-TITLE_PATTERN = re.compile(r"<title[^>]*>(.*?)</title>", re.IGNORECASE | re.DOTALL)
-PASSWORD_INPUT_PATTERN = re.compile(r"<input[^>]+type=['\"]?password['\"]?", re.IGNORECASE)
+TRANCO_PATH = Path(__file__).resolve().parents[2] / "output/ml_data/tranco_top1m.zip"
+SLOTS = threading.BoundedSemaphore(6)
+MAX_BYTES = 102400
+SHARED = ("sites.google.com", "docs.google.com", "drive.google.com", "github.io",
+          "blogspot.com", "wordpress.com", "pages.dev", "vercel.app", "netlify.app",
+          "web.app", "amazonaws.com", "forms.gle", "bit.ly", "tinyurl.com")
 
 
 def load_tranco():
-    """Read Tranco Top 100k CSV into a dictionary: {domain: rank}."""
-    ranks = {}
-    if not TRANCO_PATH.exists():
-        return ranks
-
-    with open(TRANCO_PATH, "r", encoding="utf-8") as file:
-        reader = csv.DictReader(file)
-        for row in reader:
-            domain = (row.get("domain") or "").strip().lower()
-            rank = row.get("rank")
-            if domain and rank and rank.isdigit():
-                ranks[domain] = int(rank)
-    return ranks
+    """The official archive has two columns without a header."""
+    try:
+        with zipfile.ZipFile(TRANCO_PATH) as archive:
+            with archive.open("top-1m.csv") as file:
+                reader = csv.reader(io.TextIOWrapper(file, encoding="utf-8"))
+                return {host.lower(): int(rank) for rank, host in reader}
+    except (OSError, ValueError, KeyError, csv.Error, zipfile.BadZipFile):
+        return {}
 
 
-# Load Tranco rankings once when the app starts (fast lookup)
 TRANCO_RANKS = load_tranco()
 
 
-def get_hostname_and_root(url):
-    """Return (hostname, root_domain) for a URL string."""
-    text = str(url).strip()
-    if "://" in text:
-        target = text
-    else:
-        target = "https://" + text
+def bounded(fn, seconds):
+    """Cap Flask wait time even for blocking system DNS or trickling responses."""
+    if seconds <= 0 or not SLOTS.acquire(blocking=False):
+        return None
+    result = []
 
-    try:
-        host = (urlparse(target).hostname or "").strip().lower().rstrip(".")
-    except ValueError:
-        return "", ""
-
-    # Remove leading "www." if present
-    if host.startswith("www."):
-        host = host[4:]
-    if not host:
-        return "", ""
-
-    # If the host is an IP address (like 192.168.1.10), return it as-is
-    try:
-        ipaddress.ip_address(host)
-        return host, host
-    except ValueError:
-        pass
-
-    # Extract the main root domain
-    parts = host.split(".")
-    if len(parts) >= 3 and ".".join(parts[-2:]) in MULTI_PART_TLDS:
-        root = ".".join(parts[-3:])
-    elif len(parts) >= 2:
-        root = ".".join(parts[-2:])
-    else:
-        root = host
-
-    return host, root
-
-
-def _is_public_host(host):
-    """Safety check: block localhost and private network IPs (prevents SSRF)."""
-    if not host or host == "localhost" or host == "0.0.0.0":
-        return False
-
-    try:
-        infos = socket.getaddrinfo(host, None)
-    except OSError:
-        return False
-
-    for info in infos:
-        ip_str = info[4][0]
+    def work():
         try:
-            ip = ipaddress.ip_address(ip_str)
-            if ip.is_private or ip.is_loopback or ip.is_reserved or ip.is_link_local or ip.is_multicast:
-                return False
-        except ValueError:
-            return False
+            result.append(fn())
+        except Exception:
+            # Dependency errors can contain request URLs. Never log or return them.
+            pass
+        finally:
+            SLOTS.release()
 
-    return True
-
-
-def _check_ssl(host):
-    """Check if the website has a valid HTTPS SSL certificate (3-second timeout)."""
+    thread = threading.Thread(target=work, daemon=True)
     try:
-        context = ssl.create_default_context()
-        with socket.create_connection((host, 443), timeout=3) as sock:
-            with context.wrap_socket(sock, server_hostname=host) as secure_sock:
-                cert = secure_sock.getpeercert()
-
-        # Find the organization that issued the SSL certificate
-        issuer = "Valid CA"
-        for item in cert.get("issuer", []):
-            key = item[0][0]
-            value = item[0][1]
-            if key == "organizationName":
-                issuer = value
-        return {"valid": True, "issuer": issuer}
-    except Exception as exc:
-        return {"valid": False, "issuer": type(exc).__name__}
+        thread.start()
+    except RuntimeError:
+        SLOTS.release()
+        return None
+    thread.join(seconds)
+    return result[0] if result else None
 
 
-def _check_domain_age_rdap(root_domain):
-    """Look up when the domain was registered using the free public RDAP API."""
+def public_address(host):
+    # Conservative IPv4 transport. Reject mixed public/private answers, including AAAA.
+    addresses = [ipaddress.ip_address(info[4][0])
+                 for info in socket.getaddrinfo(host + ".", None, type=socket.SOCK_STREAM)]
+    if any(str(ip) == "168.63.129.16" or not ip.is_global or ip.is_multicast or ip.is_reserved or
+           (ip.version == 6 and (ip.ipv4_mapped or ip.sixtofour or ip.teredo))
+           for ip in addresses):
+        return None
+    return next((str(ip) for ip in addresses if ip.version == 4), None)
+
+
+def get_public(p, address, deadline, evidence):
+    """Connect directly to the checked IP. Keep original hostname for SNI and Host."""
+    port = 443 if p.scheme == "https" else 80
+    remaining = deadline - time.monotonic()
+    if remaining <= 0 or p.port not in (None, port):
+        return None
+    conn = http.client.HTTPConnection(address, port, timeout=min(2, remaining))
     try:
-        url = "https://rdap.org/domain/" + root_domain
-        req = urllib.request.Request(url, headers={"User-Agent": "CyberShield-AI/1.0"})
-        with urllib.request.urlopen(req, timeout=3) as resp:
-            raw_text = resp.read().decode("utf-8", errors="ignore")
-            data = json.loads(raw_text)
+        conn.connect()
+        if p.scheme == "https":
+            conn.sock = ssl.create_default_context().wrap_socket(conn.sock, server_hostname=p.hostname)
+            evidence["ssl_valid"] = True
+        target = quote(p.path or "/", safe="/%:@!$&'()*+,;=-._~")
+        if p.query:
+            target += "?" + quote(p.query, safe="/?%:@!$&'()*+,;=-._~")
+        conn.request("GET", target, headers={"Host": p.hostname, "Connection": "close",
+                                             "User-Agent": "CyberShield/2"})
+        with conn.getresponse() as response:
+            # http.client never follows redirects, including on RDAP requests.
+            if response.status != 200 or response.getheader("Content-Encoding", "identity") != "identity":
+                return None
+            data = bytearray()
+            while len(data) < MAX_BYTES and time.monotonic() < deadline:
+                chunk = response.read1(min(MAX_BYTES - len(data), 8192))
+                if not chunk:
+                    break
+                data.extend(chunk)
+            return response.headers.get_content_type(), data.decode("utf-8", "replace")
+    finally:
+        conn.close()
 
-        for event in data.get("events", []):
-            if event.get("eventAction") == "registration" and event.get("eventDate"):
-                reg_str = event["eventDate"][:10]
-                reg_date = datetime.date.fromisoformat(reg_str)
-                age_days = (datetime.date.today() - reg_date).days
-                return {"registered": reg_str, "age_days": age_days}
-    except Exception:
+
+def live_page(p, deadline):
+    evidence = {"live_status": "unavailable"}
+    try:
+        address = public_address(p.hostname)
+        if not address:
+            return {"live_status": "blocked_or_unsupported"}
+        evidence["dns_public"] = True
+        page = get_public(p, address, deadline, evidence)
+        if page and page[0] == "text/html" and page[1]:
+            html = page[1]
+            title = re.search(r"<title\b[^>]{0,512}>(.{1,512}?)</title>", html, re.I | re.S)
+            evidence.update(live_status="sampled", page_title=title[1].strip()[:90] if title else None,
+                            has_password_form=bool(re.search(
+                                r"""<input\b[^>]{0,1024}\btype\s*=\s*['"]?password\b""", html, re.I)))
+    except (OSError, ValueError, http.client.HTTPException):
         pass
-
-    return {"registered": None, "age_days": None}
-
-
-def _fetch_safe_title(url):
-    """Read ONLY the first 100 KB of HTML text to get the title, password flag, and raw snippet."""
-    if url.lower().startswith("http://") or url.lower().startswith("https://"):
-        target = url
-    else:
-        target = "https://" + url
-
-    try:
-        req = urllib.request.Request(target, headers={"User-Agent": "CyberShield-AI-SafeCheck/1.0"})
-        with urllib.request.urlopen(req, timeout=3) as resp:
-            chunk = resp.read(102400).decode("utf-8", errors="ignore")
-
-        match = TITLE_PATTERN.search(chunk)
-        if match:
-            title = re.sub(r"\s+", " ", match.group(1)).strip()[:90]
-        else:
-            title = None
-
-        has_password = bool(PASSWORD_INPUT_PATTERN.search(chunk))
-        return {"title": title, "has_password_form": has_password, "reachable": True, "html_snippet": chunk}
-    except Exception:
-        return {"title": None, "has_password_form": False, "reachable": False, "html_snippet": None}
+    return evidence
 
 
-def inspect_url_intel(url, live_check=False):
-    """Run Layer 1 reputation lookup (and optional read-only live checks)."""
-    host, root = get_hostname_and_root(url)
+def age_info(root, deadline):
+    address = public_address("rdap.org")
+    if address:
+        page = get_public(urlsplit("https://rdap.org/domain/" + root), address, deadline, {})
+        if page:
+            for event in json.loads(page[1]).get("events", []):
+                if event.get("eventAction") == "registration":
+                    date = datetime.date.fromisoformat(event["eventDate"][:10])
+                    days = (datetime.date.today() - date).days
+                    if days >= 0:
+                        return dict(domain_registered=date.isoformat(), domain_age_days=days)
 
-    # Check if the root domain (or exact hostname) is in Tranco Top 100k
-    rank = TRANCO_RANKS.get(root)
-    if rank is None:
-        rank = TRANCO_RANKS.get(host)
 
-    # Check if the host is a raw IP address
-    is_ip = False
+def inspect_url_intel(url, live_check=False, deadline=None):
+    p = urlsplit(normalize_url(url))
+    host = p.hostname
+    root = root_domain(host)
     try:
         ipaddress.ip_address(host)
         is_ip = True
     except ValueError:
-        pass
-
-    # Default result dictionary (when live_check is turned off)
-    result = {
-        "hostname": host,
-        "root_domain": root,
-        "is_ip": is_ip,
-        "tranco_rank": rank,
-        "is_top_domain": rank is not None,
-        "live_checked": False,
-        "ssl_valid": None,
-        "ssl_issuer": None,
-        "domain_registered": None,
-        "domain_age_days": None,
-        "page_title": None,
-        "has_password_form": False,
-    }
-
-    # Only run live network checks if user enabled them AND host is a safe public website
-    if live_check and not is_ip and _is_public_host(host):
-        result["live_checked"] = True
-
-        ssl_info = _check_ssl(host)
-        result["ssl_valid"] = ssl_info["valid"]
-        result["ssl_issuer"] = ssl_info["issuer"]
-
-        rdap = _check_domain_age_rdap(root)
-        result["domain_registered"] = rdap["registered"]
-        result["domain_age_days"] = rdap["age_days"]
-
-        page = _fetch_safe_title(url)
-        result["page_title"] = page["title"]
-        result["has_password_form"] = page["has_password_form"]
-        result["_html_snippet"] = page["html_snippet"]
-
+        is_ip = False
+    exact = TRANCO_RANKS.get(host)
+    parent = TRANCO_RANKS.get(root) if host != root else None
+    shared = any(host == s or host.endswith("." + s) for s in SHARED)
+    result = dict(hostname=host, root_domain=root, is_ip=is_ip, shared_host=shared,
+                  tranco_rank=exact or parent, exact_rank=exact, parent_rank=parent,
+                  is_top_domain=bool(exact or parent), tranco_available=bool(TRANCO_RANKS),
+                  live_checked=False, live_status="offline", dns_public=None, ssl_valid=None,
+                  domain_registered=None, domain_age_days=None, page_title=None, has_password_form=None)
+    if not live_check:
+        return result
+    if is_ip or host.endswith((".local", ".internal", ".localhost", ".test", ".invalid", ".onion",
+                               ".home.arpa", ".example")) or p.port not in (None, 443 if p.scheme == "https" else 80):
+        result["live_status"] = "blocked_or_unsupported"
+        return result
+    if deadline is None:
+        deadline = time.monotonic() + 4
+    result.update(live_checked=True, live_status="unavailable")
+    result.update(bounded(lambda: live_page(p, deadline), min(3, deadline-time.monotonic())) or {})
+    if result["dns_public"]:
+        result.update(bounded(lambda: age_info(root, deadline), min(1, deadline-time.monotonic())) or {})
     return result

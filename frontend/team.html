@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Creators — CyberShield-AI</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/img/favicon.svg" />
+  <link rel="alternate icon" href="/assets/img/favicon.ico" />
+  <link rel="stylesheet" href="/assets/styles/main.css" />
+  <script src="/assets/js/theme-neural.js"></script>
+</head>
+<body>
+  <canvas id="neural-bg" aria-hidden="true"></canvas>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="/">
+        <span class="brand-mark">
+          <img class="brand-logo" src="/assets/img/logo.svg" alt="CyberShield-AI logo" width="38" height="38" />
+        </span>
+        <span class="brand-word">CyberShield<span>-AI</span></span>
+      </a>
+
+      <nav id="nav-capsule" class="nav-capsule" aria-label="Primary navigation">
+        <button id="arc-menu-btn" class="arc-reactor-btn" type="button" aria-expanded="false" aria-controls="nav-capsule-links" aria-label="Toggle navigation menu">
+          <svg class="arc-icon" viewBox="0 0 40 40" fill="none" stroke="currentColor">
+            <circle class="arc-ring-outer" cx="20" cy="20" r="17" stroke-width="1.6" stroke-dasharray="8 4" opacity="0.88" />
+            <circle cx="20" cy="20" r="13.5" stroke-width="1.2" opacity="0.45" />
+            <path d="M10.8 14.5H29.2L20 31.2L10.8 14.5Z" stroke-width="2.1" stroke-linejoin="round" fill="currentColor" fill-opacity="0.14" />
+            <circle cx="20" cy="20.4" r="5.6" stroke-width="1.2" opacity="0.7" />
+            <circle class="arc-core-dot" cx="20" cy="20.4" r="3.4" fill="currentColor" stroke="none" />
+          </svg>
+        </button>
+
+        <div id="nav-capsule-links" class="nav-capsule-links" role="menu">
+          <a class="cap-link" href="/" role="menuitem">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5.5v-6.5h-5V21H4a1 1 0 01-1-1v-9.5z" /></svg>
+            <span>Home</span>
+          </a>
+          <a class="cap-link" href="/scanner" role="menuitem">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L4 5.5v6c0 5.1 3.4 9.7 8 11 4.6-1.3 8-5.9 8-11v-6L12 2z" /><path d="M9 12l2 2 4-4" /></svg>
+            <span>Scanner</span>
+          </a>
+          <a class="cap-link" href="/dashboard" role="menuitem">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19h16M7 15v-4M12 15V7M17 15v-6" /></svg>
+            <span>Dashboard</span>
+          </a>
+          <a class="cap-link active" href="/team" role="menuitem" aria-current="page">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5" /><path d="M2.5 19c0-3.2 2.9-5.5 6.5-5.5s6.5 2.3 6.5 5.5" /><circle cx="17" cy="9" r="2.5" /><path d="M16.5 14c2.4.2 4.5 1.8 4.5 4.2" /></svg>
+            <span>Team</span>
+          </a>
+        </div>
+      </nav>
+
+      <div class="header-actions">
+        <button id="theme-toggle-btn" class="theme-toggle" type="button" aria-label="Switch to light theme">
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" stroke-linecap="round" />
+          </svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none;">
+            <path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" stroke-linejoin="round" />
+          </svg>
+          <span class="theme-label">Light</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-section">
+    <div class="container">
+      <div class="page-head">
+        <div>
+          <h1 class="page-title">Meet the Team</h1>
+          <p class="page-sub">
+            Built as our ICTAK Data Science &amp; Analytics (DSA) main project with equal contributions across data engineering, modeling, and web deployment.
+          </p>
+        </div>
+        <a class="btn-primary" href="/scanner">Open Scanner</a>
+      </div>
+
+      <section class="team-grid" aria-label="Team members">
+        <article class="member-card">
+          <div class="avatar-badge" aria-hidden="true">MJ</div>
+          <h2 class="member-name">Mithun J</h2>
+          <span class="member-role">Data, ETL &amp; URL Pipeline</span>
+          <p class="member-bio">
+            Led dataset auditing, cleaning, leakage removal, and URL phishing detection modeling on PhiUSIIL.
+          </p>
+          <ul class="owned-list">
+            <li><span class="mono">01_ETL_Pipeline.ipynb</span></li>
+            <li><span class="mono">02_EDA_Analysis.ipynb</span> (URL part)</li>
+            <li><span class="mono">src/ml/url_features.py</span></li>
+            <li><span class="mono">src/ml/train_url.py</span></li>
+          </ul>
+        </article>
+
+        <article class="member-card tone-sky">
+          <div class="avatar-badge" aria-hidden="true">SN</div>
+          <h2 class="member-name">Sharon Sell Norbert</h2>
+          <span class="member-role">Email ML, OHE &amp; Tuning</span>
+          <p class="member-bio">
+            Built the Email analysis pipeline, One-Hot Encoding &amp; TF-IDF notebook, multi-model comparisons, and GridSearchCV tuning.
+          </p>
+          <ul class="owned-list">
+            <li><span class="mono">02_EDA_Analysis.ipynb</span> (Email part)</li>
+            <li><span class="mono">03_Preprocessing_OHE_and_Tuning.ipynb</span></li>
+            <li><span class="mono">src/ml/train_email.py</span></li>
+            <li><span class="mono">src/ml/tune_models.py</span></li>
+          </ul>
+        </article>
+
+        <article class="member-card tone-slate">
+          <div class="avatar-badge" aria-hidden="true">AA</div>
+          <h2 class="member-name">Adharsh Anil</h2>
+          <span class="member-role">Backend, Safety &amp; Web UI</span>
+          <p class="member-bio">
+            Developed the Flask backend, Tranco &amp; live SSL/RDAP layer, rule-based verdicts, frontend interface, and automated test checks.
+          </p>
+          <ul class="owned-list">
+            <li><span class="mono">src/ml/url_intel.py</span> &amp; <span class="mono">guardian_llm.py</span></li>
+            <li><span class="mono">app.py</span> &amp; <span class="mono">test.py</span></li>
+            <li><span class="mono">frontend/</span> (Home, Scanner, Dashboard, Team)</li>
+          </ul>
+        </article>
+      </section>
+
+      <section class="panel-card">
+        <h3>Project Details</h3>
+        <p class="table-sub">Open-source academic prototype for phishing URL and email detection.</p>
+        <div class="project-info-grid">
+          <div class="info-mini">
+            <span>Program</span>
+            <strong>ICTAK Data Science &amp; Analytics</strong>
+          </div>
+          <div class="info-mini">
+            <span>Source Code</span>
+            <a href="https://github.com/Mithun-J/cyber_ai" target="_blank" rel="noopener noreferrer">github.com/Mithun-J/cyber_ai</a>
+          </div>
+          <div class="info-mini">
+            <span>Hosted Demo</span>
+            <a href="https://mithun121.pythonanywhere.com/" target="_blank" rel="noopener noreferrer">mithun121.pythonanywhere.com</a>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>CyberShield-AI · ICTAK DSA Main Project</span>
+      <span>Mithun J · Sharon Sell Norbert · Adharsh Anil</span>
+    </div>
+  </footer>
+</body>
+</html>

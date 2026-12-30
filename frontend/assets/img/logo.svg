@@ -1,8 +1,25 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
-  <rect x="2" y="2" width="60" height="60" rx="14" fill="#031614" stroke="#14f1d9" stroke-width="2.5"/>
-  <path d="M32 12L14 19.5V31.5C14 42.9 21.7 52.8 32 56C42.3 52.8 50 42.9 50 31.5V19.5L32 12Z" fill="#062b27" stroke="#14f1d9" stroke-width="2.6" stroke-linejoin="round"/>
-  <path d="M23.5 32.5L29.5 38.5L41.5 26" stroke="#14f1d9" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="32" cy="18.5" r="2.2" fill="#14f1d9"/>
-  <circle cx="20.5" cy="24" r="1.8" fill="#14f1d9"/>
-  <circle cx="43.5" cy="24" r="1.8" fill="#14f1d9"/>
+  <defs>
+    <linearGradient id="cs-shell" x1="10" y1="6" x2="54" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#f4f6fa"/>
+      <stop offset="48%" stop-color="#b8c2d1"/>
+      <stop offset="100%" stop-color="#5a6578"/>
+    </linearGradient>
+    <linearGradient id="cs-face" x1="16" y1="10" x2="48" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1b1f27"/>
+      <stop offset="100%" stop-color="#0b0d12"/>
+    </linearGradient>
+    <linearGradient id="cs-mark" x1="20" y1="18" x2="44" y2="46" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#9fb0c7"/>
+    </linearGradient>
+  </defs>
+  <!-- Outer sculpted titanium shield -->
+  <path d="M32 5L53 13.8V30.4C53 43.9 44.1 54.4 32 59C19.9 54.4 11 43.9 11 30.4V13.8L32 5Z" fill="url(#cs-face)" stroke="url(#cs-shell)" stroke-width="2.6" stroke-linejoin="round"/>
+  <!-- Crisp geometric inner facet -->
+  <path d="M32 10.5L47.5 17.2V29.8C47.5 40.1 40.9 48.2 32 52.2C23.1 48.2 16.5 40.1 16.5 29.8V17.2L32 10.5Z" stroke="#d8e0ec" stroke-opacity="0.22" stroke-width="1.2" stroke-linejoin="round"/>
+  <!-- Minimal interlocked aperture / security prism mark -->
+  <path d="M23.5 26.2L32 18L40.5 26.2" stroke="url(#cs-mark)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M23.5 34.8L32 43L40.5 34.8" stroke="#94a3b8" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M32 24.5L36.5 30.5L32 36.5L27.5 30.5L32 24.5Z" fill="#f1f5f9"/>
 </svg>

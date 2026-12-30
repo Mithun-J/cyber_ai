@@ -1,0 +1,83 @@
+{
+  "url": {
+    "best_model": "Logistic Regression",
+    "best_accuracy": 0.898921934486788,
+    "best_confusion_matrix": [
+      [
+        26013,
+        1037
+      ],
+      [
+        4326,
+        21682
+      ]
+    ],
+    "models": [
+      {
+        "model": "Logistic Regression",
+        "accuracy": 0.898921934486788,
+        "precision": 0.9543553853602711,
+        "recall": 0.8336665641341126,
+        "f1": 0.8899378168161389,
+        "roc_auc": 0.9482132143614561,
+        "brier": 0.07868463637328994
+      }
+    ],
+    "artifact": "url_best.pkl",
+    "sha256": "f13d448a8b2d20fc57c6f75395caf0446d361c23a1b31cd7c3d54a73cb421754",
+    "sklearn": "1.6.1",
+    "source_rows": 235370,
+    "total_rows": 219020,
+    "train_rows": 141707,
+    "calibration_rows": 24255,
+    "test_rows": 53058,
+    "num_features": 40050,
+    "group_overlap": 0,
+    "best_params": {
+      "C": 5
+    },
+    "cv_f1": 0.7983398043869455,
+    "calibration": "sigmoid"
+  },
+  "email": {
+    "best_model": "Linear SVM (Calibrated)",
+    "models": [
+      {
+        "model": "Linear SVM (Calibrated)",
+        "accuracy": 0.9828803873125203,
+        "precision": 0.9812841456158382,
+        "recall": 0.9816027271251556,
+        "f1": 0.9814434105172041,
+        "roc_auc": 0.9983458882786845
+      }
+    ],
+    "best_accuracy": 0.9828803873125203,
+    "best_confusion_matrix": [
+      [
+        21244,
+        346
+      ],
+      [
+        340,
+        18141
+      ]
+    ],
+    "artifact": "email_model_ohe.pkl",
+    "sha256": "f57a53962eb9a8958a365f8060898853830fb0296a6db51abff63413195d611e",
+    "sklearn": "1.6.1",
+    "train_rows": 160349,
+    "test_rows": 40071,
+    "total_rows": 200420,
+    "num_features": 20002,
+    "source_rows": 200437,
+    "shared_test_rows": 16,
+    "one_hot_columns": [
+      "urls"
+    ],
+    "excluded_leakage_columns": [
+      "sender",
+      "dataset_name",
+      "original_split"
+    ]
+  }
+}
