@@ -152,8 +152,46 @@
     let ripples = [];
     let frameId = null;
 
-    // Track pointer position for gentle gravity pull and cursor lines
-    const pointer = { x: -9999, y: -9999, active: false };
+    // Track pointer position, dwell hold, and charge for gravity pull + blast scatter
+    const pointer = {
+      x: -9999,
+      y: -9999,
+      active: false,
+      down: false,
+      holdX: -9999,
+      holdY: -9999,
+      holdStart: 0,
+      charge: 0,
+    };
+
+    // Scatter gathered nodes fast outward like a Repulsor / Arcane shockwave blast
+    function blastWave(originX, originY, force = 10.5) {
+      const blastRadius = 310;
+      for (let i = 0; i < nodes.length; i++) {
+        const node = nodes[i];
+        const dx = node.x - originX;
+        const dy = node.y - originY;
+        const dist = Math.hypot(dx, dy);
+        if (dist < blastRadius) {
+          const strength = (1 - dist / blastRadius) * force + 2.2;
+          const angle = dist > 1 ? Math.atan2(dy, dx) : Math.random() * Math.PI * 2;
+          node.vx += Math.cos(angle) * strength;
+          node.vy += Math.sin(angle) * strength;
+          const maxBlast = 13.5;
+          const totalSpeed = Math.hypot(node.vx, node.vy);
+          if (totalSpeed > maxBlast) {
+            node.vx = (node.vx / totalSpeed) * maxBlast;
+            node.vy = (node.vy / totalSpeed) * maxBlast;
+          }
+          node.blast = 1;
+        }
+      }
+
+      if (!reduceMotion && ripples.length < 8) {
+        ripples.push({ x: originX, y: originY, r: 10, a: 0.78, speed: 8.4, fade: 0.026, lw: 2.3, secondary: false });
+        ripples.push({ x: originX, y: originY, r: 4, a: 0.62, speed: 12.6, fade: 0.036, lw: 1.3, secondary: true });
+      }
+    }
 
     function resize() {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -359,23 +397,41 @@
         else drawHex(shape.x, shape.y, shape.size, shape.angle, shapeColor);
       }
 
-      // Move nodes with soft pull toward the cursor
+      // Move nodes with soft pull toward the cursor (stronger when held in one place)
       if (animate) {
+        if (pointer.active) {
+          const heldMs = performance.now() - pointer.holdStart;
+          const targetCharge = pointer.down ? 1 : heldMs > 300 ? Math.min(1, (heldMs - 300) / 900) : 0;
+          pointer.charge += (targetCharge - pointer.charge) * 0.08;
+        } else {
+          pointer.charge = 0;
+        }
+
+        const pullStrength = 0.035 + pointer.charge * 0.085;
+        const activeRange = gravityRange + pointer.charge * 65;
+
         for (let i = 0; i < nodes.length; i++) {
           const node = nodes[i];
-          if (pointer.active) {
+          if (pointer.active && !node.blast) {
             const dx = pointer.x - node.x;
             const dy = pointer.y - node.y;
             const dist = Math.hypot(dx, dy);
-            if (dist > 28 && dist < gravityRange) {
-              const pull = (1 - dist / gravityRange) * 0.03;
+            if (dist > 22 && dist < activeRange) {
+              const pull = (1 - dist / activeRange) * pullStrength;
               node.vx += (dx / dist) * pull;
               node.vy += (dy / dist) * pull;
             }
           }
 
           const speed = Math.hypot(node.vx, node.vy);
-          if (speed > 1.05) {
+          if (node.blast) {
+            // Smoothly coast down fast blast scatter back into calm drift
+            node.vx *= 0.935;
+            node.vy *= 0.935;
+            if (speed < 1.15) {
+              node.blast = 0;
+            }
+          } else if (speed > 1.05 + pointer.charge * 1.4) {
             node.vx *= 0.96;
             node.vy *= 0.96;
           }
@@ -504,16 +560,17 @@
         pulses = nextPulses;
       }
 
-      // Click radar ripples
+      // Shockwave blast and click ripples
       if (animate && ripples.length) {
         const nextRipples = [];
         for (let i = 0; i < ripples.length; i++) {
           const ripple = ripples[i];
-          ripple.r += 2.6;
-          ripple.a -= 0.017;
+          ripple.r += ripple.speed || 2.8;
+          ripple.a -= ripple.fade || 0.018;
           if (ripple.a > 0) {
-            ctx.strokeStyle = `rgba(${palette.primary}, ${ripple.a.toFixed(3)})`;
-            ctx.lineWidth = 1.4;
+            const color = ripple.secondary ? palette.secondary : palette.primary;
+            ctx.strokeStyle = `rgba(${color}, ${ripple.a.toFixed(3)})`;
+            ctx.lineWidth = ripple.lw || 1.4;
             ctx.beginPath();
             ctx.arc(ripple.x, ripple.y, ripple.r, 0, Math.PI * 2);
             ctx.stroke();
@@ -575,19 +632,53 @@
     }
 
     window.addEventListener("pointermove", (event) => {
+      const now = performance.now();
+      const movedFromHold = Math.hypot(event.clientX - pointer.holdX, event.clientY - pointer.holdY);
+
+      // Fire a fast scatter blast when moving away from a charged dwell spot
+      if (pointer.active && !pointer.down && pointer.charge > 0.35 && movedFromHold > 38) {
+        blastWave(pointer.holdX, pointer.holdY, 6 + pointer.charge * 8.5);
+        pointer.holdX = event.clientX;
+        pointer.holdY = event.clientY;
+        pointer.holdStart = now;
+        pointer.charge = 0;
+      } else if (!pointer.active || movedFromHold > 22) {
+        pointer.holdX = event.clientX;
+        pointer.holdY = event.clientY;
+        pointer.holdStart = now;
+      }
+
       pointer.x = event.clientX;
       pointer.y = event.clientY;
       pointer.active = true;
     }, { passive: true });
 
     window.addEventListener("pointerleave", () => {
+      if (pointer.active && pointer.charge > 0.25) {
+        blastWave(pointer.x, pointer.y, 6 + pointer.charge * 8);
+      }
       pointer.active = false;
+      pointer.down = false;
+      pointer.charge = 0;
     }, { passive: true });
 
     window.addEventListener("pointerdown", (event) => {
-      if (!reduceMotion && ripples.length < 5) {
-        ripples.push({ x: event.clientX, y: event.clientY, r: 8, a: 0.5 });
+      pointer.x = event.clientX;
+      pointer.y = event.clientY;
+      pointer.holdX = event.clientX;
+      pointer.holdY = event.clientY;
+      pointer.holdStart = performance.now();
+      pointer.active = true;
+      pointer.down = true;
+    }, { passive: true });
+
+    window.addEventListener("pointerup", (event) => {
+      if (pointer.down) {
+        blastWave(event.clientX, event.clientY, 8.5 + pointer.charge * 6.5);
       }
+      pointer.down = false;
+      pointer.charge = 0;
+      pointer.holdStart = performance.now();
     }, { passive: true });
 
     resize();
@@ -677,10 +768,7 @@
         window.setTimeout(() => reactor.classList.remove("is-overcharged"), 950);
       }
       if (!reduceMotion) {
-        const cx = width / 2;
-        const cy = height - 66;
-        ripples.push({ x: cx, y: cy, r: 18, a: 0.85 });
-        ripples.push({ x: cx, y: cy, r: 44, a: 0.6 });
+        blastWave(width / 2, height - 66, 13.5);
       }
     }
 
