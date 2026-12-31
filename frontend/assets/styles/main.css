@@ -16,51 +16,51 @@
   font-display: swap;
 }
 
-/* Stark mode (default): Iron Man Mark VI armor — matte crimson/shadow-red chassis, brushed champagne gold trim, live Arc Reactor cyan */
+/* Stark mode (default): burgundy red and starlight blue with cosmic depth */
 :root,
 [data-theme="stark"],
 [data-theme="dark-knight"],
 [data-theme="dark"] {
-  --bg: #0a0709;
+  --bg: #07040d;
   --bg-radial:
-    radial-gradient(1080px 560px at 18% -8%, rgba(202, 28, 44, 0.22), transparent 62%),
-    radial-gradient(880px 520px at 88% 12%, rgba(116, 14, 28, 0.2), transparent 64%),
-    radial-gradient(640px 380px at 50% 104%, rgba(92, 231, 255, 0.085), transparent 62%);
-  --surface: rgba(18, 12, 14, 0.84);
-  --surface-solid: #120c0e;
-  --surface-2: rgba(26, 16, 19, 0.9);
-  --surface-nav: rgba(12, 8, 10, 0.86);
-  --panel-active-bg: linear-gradient(160deg, rgba(212, 38, 54, 0.14) 0%, rgba(18, 12, 14, 0.96) 66%);
-  --ink: #f6f2f1;
-  --ink-dim: #c3b4b5;
-  --ink-muted: #938285;
-  --accent: #d92638;
-  --accent-strong: #b01b2a;
+    radial-gradient(1080px 580px at 14% -6%, rgba(148, 22, 54, 0.3), transparent 64%),
+    radial-gradient(920px 540px at 90% 14%, rgba(86, 24, 96, 0.18), transparent 64%),
+    radial-gradient(760px 440px at 50% 102%, rgba(96, 210, 255, 0.16), transparent 62%);
+  --surface: rgba(18, 10, 22, 0.82);
+  --surface-solid: #120a16;
+  --surface-2: rgba(28, 15, 32, 0.9);
+  --surface-nav: rgba(12, 7, 16, 0.86);
+  --panel-active-bg: linear-gradient(155deg, rgba(184, 29, 72, 0.18) 0%, rgba(18, 10, 22, 0.96) 66%);
+  --ink: #f6f4fa;
+  --ink-dim: #c3bacd;
+  --ink-muted: #9186a0;
+  --accent: #b81d48;
+  --accent-strong: #8f1436;
   --accent-ink: #ffffff;
-  --accent-soft: rgba(217, 38, 56, 0.14);
-  --gold: #dfb15b;
-  --gold-soft: rgba(223, 177, 91, 0.12);
-  --sky: #5ce7ff;
-  --sky-soft: rgba(92, 231, 255, 0.12);
+  --accent-soft: rgba(184, 29, 72, 0.18);
+  --gold: #a880ff;
+  --gold-soft: rgba(168, 128, 255, 0.14);
+  --sky: #70dbff;
+  --sky-soft: rgba(112, 219, 255, 0.15);
   --mint: #2ce09c;
   --mint-soft: rgba(44, 224, 156, 0.11);
-  --amber: #dfb15b;
-  --amber-soft: rgba(223, 177, 91, 0.12);
-  --accent-glow: 0 10px 28px rgba(0, 0, 0, 0.56), 0 0 18px rgba(217, 38, 56, 0.2);
-  --border: rgba(246, 242, 241, 0.09);
-  --border-accent: rgba(217, 38, 56, 0.48);
+  --amber: #f0a83a;
+  --amber-soft: rgba(240, 168, 58, 0.12);
+  --accent-glow: 0 10px 28px rgba(0, 0, 0, 0.58), 0 0 22px rgba(184, 29, 72, 0.3);
+  --border: rgba(190, 220, 255, 0.11);
+  --border-accent: rgba(184, 29, 72, 0.56);
   --safe: #2ce09c;
   --safe-soft: rgba(44, 224, 156, 0.11);
   --safe-border: rgba(44, 224, 156, 0.34);
-  --warn: #dfb15b;
-  --warn-soft: rgba(223, 177, 91, 0.12);
-  --danger: #ff4f5e;
-  --danger-soft: rgba(255, 79, 94, 0.14);
-  --shadow-card: 0 18px 40px rgba(0, 0, 0, 0.58), inset 0 1px 0 rgba(223, 177, 91, 0.11);
+  --warn: #f0a83a;
+  --warn-soft: rgba(240, 168, 58, 0.12);
+  --danger: #ff4f73;
+  --danger-soft: rgba(255, 79, 115, 0.14);
+  --shadow-card: 0 18px 42px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(112, 219, 255, 0.1);
   --fig-filter: invert(0.92) hue-rotate(175deg) contrast(1.06);
-  --fig-bg: #140d0f;
-  --radar-ring: rgba(92, 231, 255, 0.34);
-  --radar-ring-2: rgba(223, 177, 91, 0.2);
+  --fig-bg: #140c1a;
+  --radar-ring: rgba(112, 219, 255, 0.44);
+  --radar-ring-2: rgba(184, 29, 72, 0.32);
   color-scheme: dark;
 }
 
@@ -499,25 +499,25 @@ main {
   animation-duration: 4.5s;
 }
 
-/* Restrained brushed-gold seam polish on hovered armor cards in Stark mode */
+/* Subtle starlight seam glow on hovered cards in Stark mode */
 [data-theme="stark"] .cyber-panel:hover,
 [data-theme="stark"] .panel-card:hover {
-  border-color: rgba(223, 177, 91, 0.32);
+  border-color: rgba(112, 219, 255, 0.38);
 }
 
-/* Signature cyan-blue Arc Reactor core powered inside calm matte armor */
+/* Cosmic starlight-blue Arc Reactor core over deep burgundy aura in Stark mode */
 [data-theme="stark"] .arc-core-btn {
   color: var(--sky);
-  background: rgba(10, 14, 20, 0.92);
-  border-color: rgba(92, 231, 255, 0.52);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.62), 0 0 16px rgba(92, 231, 255, 0.24), inset 0 0 10px rgba(92, 231, 255, 0.14);
+  background: rgba(10, 10, 22, 0.92);
+  border-color: rgba(112, 219, 255, 0.58);
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.65), 0 0 20px rgba(112, 219, 255, 0.3), 0 0 38px rgba(184, 29, 72, 0.2), inset 0 0 12px rgba(112, 219, 255, 0.16);
 }
 
 [data-theme="stark"] .arc-core-btn:hover,
 [data-theme="stark"] .arc-core-btn.is-open {
   border-color: var(--sky);
-  background: rgba(14, 24, 34, 0.94);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.64), 0 0 24px rgba(92, 231, 255, 0.38), inset 0 0 12px rgba(92, 231, 255, 0.2);
+  background: rgba(14, 20, 38, 0.94);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.68), 0 0 28px rgba(112, 219, 255, 0.44), 0 0 46px rgba(184, 29, 72, 0.26), inset 0 0 14px rgba(112, 219, 255, 0.22);
 }
 
 [data-theme="stark"] .arc-tether.is-lit {
@@ -773,12 +773,32 @@ main {
   letter-spacing: -0.025em;
   text-wrap: balance;
   color: var(--ink);
+  text-shadow: 0 2px 24px rgba(112, 219, 255, 0.14), 0 8px 28px rgba(0, 0, 0, 0.65);
   animation: heroRise 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .hero-title .line-dim {
   display: block;
-  color: var(--accent);
+  color: #ff2e55;
+  text-shadow: none;
+  background: linear-gradient(100deg, #ff5470 0%, #e61e43 44%, #9c0f38 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0 24px rgba(230, 30, 67, 0.34)) drop-shadow(0 8px 20px rgba(0, 0, 0, 0.62));
+}
+
+[data-theme="doom"] .hero-title {
+  text-shadow: 0 2px 22px rgba(30, 230, 168, 0.12), 0 8px 28px rgba(0, 0, 0, 0.65);
+}
+
+[data-theme="doom"] .hero-title .line-dim {
+  color: #1ee6a8;
+  background: linear-gradient(100deg, #6cf5df 0%, #1ee6a8 52%, #0da678 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0 22px rgba(30, 230, 168, 0.28)) drop-shadow(0 8px 20px rgba(0, 0, 0, 0.62));
 }
 
 .hero-sub {
@@ -788,6 +808,7 @@ main {
   line-height: 1.78;
   letter-spacing: 0.016em;
   color: var(--ink-dim);
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.7);
   animation: heroRise 0.55s 0.08s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 

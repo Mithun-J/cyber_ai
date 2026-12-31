@@ -211,15 +211,15 @@
           glowAlpha: 0.29,
         };
       }
-      // Stark mode: matte crimson/shadow-red armor, champagne gold trim, calm cyan-blue reactor wave
+      // Stark mode: burgundy red and starlight blue cosmic nebula energy
       return {
-        primary: "214, 38, 54",
-        secondary: "223, 177, 91",
-        tertiary: "92, 231, 255",
-        wave1: "158, 20, 34",
-        wave2: "72, 206, 255",
-        edgeAlpha: 0.22,
-        glowAlpha: 0.3,
+        primary: "184, 29, 72",
+        secondary: "112, 219, 255",
+        tertiary: "168, 128, 255",
+        wave1: "138, 18, 52",
+        wave2: "72, 188, 255",
+        edgeAlpha: 0.27,
+        glowAlpha: 0.36,
       };
     }
 
