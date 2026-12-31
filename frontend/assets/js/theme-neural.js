@@ -397,7 +397,7 @@
         else drawHex(shape.x, shape.y, shape.size, shape.angle, shapeColor);
       }
 
-      // Move nodes with soft pull toward the cursor (stronger when held in one place)
+      // Keep background drift and cursor pull calm; only blast scatter moves fast
       if (animate) {
         if (pointer.active) {
           const heldMs = performance.now() - pointer.holdStart;
@@ -407,17 +407,14 @@
           pointer.charge = 0;
         }
 
-        const pullStrength = 0.035 + pointer.charge * 0.085;
-        const activeRange = gravityRange + pointer.charge * 65;
-
         for (let i = 0; i < nodes.length; i++) {
           const node = nodes[i];
           if (pointer.active && !node.blast) {
             const dx = pointer.x - node.x;
             const dy = pointer.y - node.y;
             const dist = Math.hypot(dx, dy);
-            if (dist > 22 && dist < activeRange) {
-              const pull = (1 - dist / activeRange) * pullStrength;
+            if (dist > 28 && dist < gravityRange) {
+              const pull = (1 - dist / gravityRange) * 0.03;
               node.vx += (dx / dist) * pull;
               node.vy += (dy / dist) * pull;
             }
@@ -425,13 +422,13 @@
 
           const speed = Math.hypot(node.vx, node.vy);
           if (node.blast) {
-            // Smoothly coast down fast blast scatter back into calm drift
-            node.vx *= 0.935;
-            node.vy *= 0.935;
-            if (speed < 1.15) {
+            // Fast initial blast scatter that quickly settles back into calm drift
+            node.vx *= 0.9;
+            node.vy *= 0.9;
+            if (speed < 0.9) {
               node.blast = 0;
             }
-          } else if (speed > 1.05 + pointer.charge * 1.4) {
+          } else if (speed > 1.05) {
             node.vx *= 0.96;
             node.vy *= 0.96;
           }
