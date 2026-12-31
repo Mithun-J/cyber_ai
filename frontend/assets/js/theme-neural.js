@@ -36,6 +36,11 @@
       if (starkIcon) starkIcon.style.display = mode === "stark" ? "block" : "none";
       if (doomIcon) doomIcon.style.display = mode === "doom" ? "block" : "none";
     }
+
+    // Swap dual-mode Stark (J.A.R.V.I.S.) and Doom (Latveria) labels across the page
+    document.querySelectorAll("[data-stark-text][data-doom-text]").forEach((node) => {
+      node.textContent = mode === "stark" ? node.dataset.starkText : node.dataset.doomText;
+    });
   }
 
   // Apply saved theme before DOM renders to prevent color flash
@@ -211,15 +216,15 @@
           glowAlpha: 0.29,
         };
       }
-      // Stark mode: burgundy red and starlight blue cosmic nebula energy
+      // Stark mode: velvet burgundy-red and warm champagne-rose gold grading
       return {
-        primary: "184, 29, 72",
-        secondary: "112, 219, 255",
-        tertiary: "168, 128, 255",
-        wave1: "138, 18, 52",
-        wave2: "72, 188, 255",
-        edgeAlpha: 0.27,
-        glowAlpha: 0.36,
+        primary: "201, 34, 75",
+        secondary: "230, 194, 162",
+        tertiary: "142, 34, 72",
+        wave1: "142, 18, 52",
+        wave2: "206, 148, 118",
+        edgeAlpha: 0.24,
+        glowAlpha: 0.34,
       };
     }
 
@@ -612,6 +617,82 @@
         stopLoop();
       } else {
         startLoop();
+      }
+    });
+
+    // Subtle 1-second energy sweep across the top edge when a page loads
+    if (!reduceMotion && !document.querySelector(".hud-boot-beam")) {
+      const beam = document.createElement("div");
+      beam.className = "hud-boot-beam";
+      beam.setAttribute("aria-hidden", "true");
+      document.body.appendChild(beam);
+      window.setTimeout(() => beam.remove(), 1200);
+    }
+
+    // Gentle 3D hologram tilt + moving spotlight on module and team cards (desktop only)
+    const canTilt = !reduceMotion && window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+    if (canTilt) {
+      document.querySelectorAll(".cyber-panel, .member-card").forEach((card) => {
+        card.addEventListener("pointermove", (event) => {
+          const rect = card.getBoundingClientRect();
+          const relX = (event.clientX - rect.left) / rect.width;
+          const relY = (event.clientY - rect.top) / rect.height;
+          const tiltY = (relX - 0.5) * 6;
+          const tiltX = (0.5 - relY) * 6;
+          card.style.setProperty("--mx", (relX * 100).toFixed(1) + "%");
+          card.style.setProperty("--my", (relY * 100).toFixed(1) + "%");
+          card.style.transform = `perspective(900px) rotateX(${tiltX.toFixed(2)}deg) rotateY(${tiltY.toFixed(2)}deg) translateY(-3px)`;
+        });
+        card.addEventListener("pointerleave", () => {
+          card.style.transform = "";
+        });
+      });
+    }
+
+    // Scroll-reveal entrance for lower Home sections
+    const revealItems = Array.from(document.querySelectorAll(".reveal-on-scroll, .step-card"));
+    if (revealItems.length) {
+      if (reduceMotion || !("IntersectionObserver" in window)) {
+        revealItems.forEach((item) => item.classList.add("is-visible"));
+      } else {
+        const observer = new IntersectionObserver((entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add("is-visible");
+              observer.unobserve(entry.target);
+            }
+          });
+        }, { threshold: 0.14 });
+        revealItems.forEach((item) => observer.observe(item));
+      }
+    }
+
+    // Easter egg: Ctrl+Shift+M or clicking the status chip fires a Reactor overcharge pulse
+    function triggerOvercharge() {
+      const reactor = document.getElementById("arc-menu-btn");
+      if (reactor) {
+        reactor.classList.remove("is-overcharged");
+        void reactor.offsetWidth;
+        reactor.classList.add("is-overcharged");
+        window.setTimeout(() => reactor.classList.remove("is-overcharged"), 950);
+      }
+      if (!reduceMotion) {
+        const cx = width / 2;
+        const cy = height - 66;
+        ripples.push({ x: cx, y: cy, r: 18, a: 0.85 });
+        ripples.push({ x: cx, y: cy, r: 44, a: 0.6 });
+      }
+    }
+
+    document.querySelectorAll(".protocol-readout").forEach((chip) => {
+      chip.title = "Click for Reactor overcharge pulse (Ctrl+Shift+M)";
+      chip.addEventListener("click", triggerOvercharge);
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if ((event.ctrlKey || event.metaKey) && event.shiftKey && event.key.toLowerCase() === "m") {
+        event.preventDefault();
+        triggerOvercharge();
       }
     });
   });

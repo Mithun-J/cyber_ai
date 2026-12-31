@@ -89,7 +89,37 @@
 
   <main>
     <section class="hero-page">
-      <div class="container">
+      <div class="hero-art-stage" aria-hidden="true">
+        <svg class="hero-hud-ring" viewBox="0 0 600 600" fill="none">
+          <!-- Outer orbital telemetry circles (loved in both Stark and Doom) -->
+          <circle class="hud-ring-a" cx="300" cy="300" r="264" stroke-width="1" stroke-dasharray="10 14 2 14" />
+          <circle class="hud-ring-b" cx="300" cy="300" r="226" stroke-width="0.9" stroke-dasharray="48 22 6 22" />
+          <circle class="hud-ring-c" cx="300" cy="300" r="192" stroke-width="0.8" stroke-dasharray="3 9" />
+          <line class="hud-cross" x1="300" y1="18" x2="300" y2="76" stroke-width="1" />
+          <line class="hud-cross" x1="300" y1="524" x2="300" y2="582" stroke-width="1" />
+          <line class="hud-cross" x1="18" y1="300" x2="76" y2="300" stroke-width="1" />
+          <line class="hud-cross" x1="524" y1="300" x2="582" y2="300" stroke-width="1" />
+
+          <!-- Stark mode centerpiece: Iron Man Arc Reactor ("heart") schematic -->
+          <g class="hud-stark-heart">
+            <circle cx="300" cy="300" r="168" stroke-width="1.2" opacity="0.55" />
+            <circle cx="300" cy="300" r="144" stroke-width="18" stroke-dasharray="28 62.48" opacity="0.28" class="heart-coils" />
+            <circle cx="300" cy="300" r="118" stroke-width="1.1" opacity="0.52" />
+            <line x1="300" y1="156" x2="300" y2="188" stroke-width="1.6" opacity="0.65" />
+            <line x1="175" y1="372" x2="203" y2="356" stroke-width="1.6" opacity="0.65" />
+            <line x1="425" y1="372" x2="397" y2="356" stroke-width="1.6" opacity="0.65" />
+            <path class="heart-tri-outer" d="M196 240 H404 L300 422 Z" stroke-width="2.2" stroke-linejoin="round" fill-opacity="0.06" />
+            <path class="heart-tri-inner" d="M226 258 H374 L300 388 Z" stroke-width="1.1" stroke-linejoin="round" fill-opacity="0.09" />
+            <circle class="heart-core-ring" cx="300" cy="306" r="46" stroke-width="1.1" stroke-dasharray="8 6" opacity="0.65" />
+            <circle cx="300" cy="306" r="24" stroke-width="1.2" opacity="0.72" />
+            <circle class="heart-core-glow" cx="300" cy="306" r="9" stroke="none" opacity="0.75" />
+          </g>
+
+          <!-- Doom mode centerpiece: Latverian hexagonal arcane seal -->
+          <path class="hud-hex-seal" d="M300 94 L478 197 L478 403 L300 506 L122 403 L122 197 Z" stroke-width="0.9" />
+        </svg>
+      </div>
+      <div class="container hero-content">
         <div class="hero-top">
           <h1 class="hero-title">
             Think that link is safe?
@@ -104,6 +134,11 @@
             <a class="bracket-tab is-active" href="/scanner">Scan a URL</a>
             <a class="bracket-tab" href="/scanner?mode=email">Scan an Email</a>
           </div>
+
+          <div class="protocol-readout mono">
+            <span class="protocol-dot" aria-hidden="true"></span>
+            <span data-stark-text="J.A.R.V.I.S. Defense Grid · Mark VI Online · Ctrl+K" data-doom-text="Latverian Citadel · Doom Protocol Active · Ctrl+K">J.A.R.V.I.S. Defense Grid · Mark VI Online · Ctrl+K</span>
+          </div>
         </div>
 
         <div class="cyber-strip" aria-label="Core modules">
@@ -117,7 +152,7 @@
               </div>
               <div class="panel-body">
                 <h2 class="panel-title">URL Scanner</h2>
-                <p class="panel-desc">Tranco Top 1 million lookup, optional read-only SSL/RDAP checks, and URL scoring.</p>
+                <p class="panel-desc">Tranco Top 1M reconnaissance, optional read-only SSL/RDAP checks, and URL scoring.</p>
               </div>
             </div>
             <div class="panel-arrow">
@@ -138,7 +173,7 @@
               </div>
               <div class="panel-body">
                 <h2 class="panel-title">Email Check</h2>
-                <p class="panel-desc">Scans message text for phishing phrases and checks up to five embedded links automatically.</p>
+                <p class="panel-desc">Intercepts phishing phrases in email text and inspects up to five embedded links automatically.</p>
               </div>
             </div>
             <div class="panel-arrow">
@@ -158,7 +193,7 @@
               </div>
               <div class="panel-body">
                 <h2 class="panel-title">Model Results</h2>
-                <p class="panel-desc">Winning classifiers, test accuracy, confusion matrices, and scan history.</p>
+                <p class="panel-desc">Hall of Models — winning classifiers, test accuracy, confusion matrices, and scan logs.</p>
               </div>
             </div>
             <div class="panel-arrow">
@@ -181,7 +216,7 @@
               </div>
               <div class="panel-body">
                 <h2 class="panel-title">Creators</h2>
-                <p class="panel-desc">Meet the three students behind the datasets, models, and Flask web app.</p>
+                <p class="panel-desc">Meet the three builders behind the datasets, ML models, and Stark / Doom interface.</p>
               </div>
             </div>
             <div class="panel-arrow">
@@ -205,33 +240,59 @@
         <div class="step-grid-3">
           <div class="step-card">
             <div class="step-num">01</div>
-            <h3>Reputation &amp; Link Check</h3>
-            <p>Matches root domains against the offline Tranco Top 1 million list and optionally performs read-only SSL, domain age, and title checks.</p>
+            <h3>Recon &amp; Reputation</h3>
+            <p>Matches root domains against the offline Tranco Top 1 million registry and optionally runs read-only SSL, domain age, and title checks.</p>
           </div>
           <div class="step-card">
             <div class="step-num">02</div>
-            <h3>Trained Classifiers</h3>
-            <p>Scores URL patterns with the winning classifier and email wording with calibrated Linear SVM (TF-IDF + One-Hot Encoding).</p>
+            <h3>Neural Classifiers</h3>
+            <p>Scores URL patterns with Logistic Regression and email text with calibrated Linear SVM (TF-IDF + One-Hot Encoding).</p>
           </div>
           <div class="step-card">
             <div class="step-num">03</div>
-            <h3>Plain-English Verdict</h3>
-            <p>Guardian weighs the evidence and explains its Safe, Caution or High Risk verdict.</p>
+            <h3>Guardian Verdict</h3>
+            <p>J.A.R.V.I.S.-style rule engine weighs every signal and explains its Safe, Caution, or High Risk verdict in plain English.</p>
           </div>
         </div>
 
         <div class="stat-band">
-          <div class="stat-pill-card">
+          <div class="stat-pill-card reveal-on-scroll">
             <strong>219,020</strong>
-            <span>Unique URL hosts modeled</span>
+            <span>Unique URL hosts indexed</span>
           </div>
-          <div class="stat-pill-card">
+          <div class="stat-pill-card reveal-on-scroll">
             <strong>200,397</strong>
             <span>Unique emails across 7 datasets</span>
           </div>
-          <div class="stat-pill-card">
-            <strong>Local history</strong>
-            <span>Stays inside your browser only</span>
+          <div class="stat-pill-card reveal-on-scroll">
+            <strong>Local Vault</strong>
+            <span data-stark-text="Stark history stays inside your browser" data-doom-text="Latveria history stays inside your browser">Stark history stays inside your browser</span>
+          </div>
+        </div>
+
+        <div class="protocol-showcase reveal-on-scroll">
+          <div class="showcase-media">
+            <img class="showcase-img showcase-img-stark" src="/assets/img/hero-stark.webp" alt="Stark orbital reactor chamber artwork" loading="lazy" />
+            <img class="showcase-img showcase-img-doom" src="/assets/img/hero-doom.webp" alt="Latverian obsidian arcane vault artwork" loading="lazy" />
+            <span class="showcase-caption mono" data-stark-text="MARK VI · J.A.R.V.I.S. CHAMBER" data-doom-text="LATVERIA · ARCANE VAULT">MARK VI · J.A.R.V.I.S. CHAMBER</span>
+          </div>
+          <div class="showcase-copy">
+            <h2 data-stark-text="Defense Protocols" data-doom-text="Citadel Protocols">Defense Protocols</h2>
+            <p class="showcase-sub">Every scan routes through three real verification layers with zero guesswork.</p>
+            <div class="protocol-list">
+              <div class="protocol-item">
+                <strong data-stark-text="E.D.I.T.H. Recon" data-doom-text="Arcane Eye">E.D.I.T.H. Recon</strong>
+                <span>Layer 1 · Offline Tranco Top 1M lookup + optional read-only SSL, RDAP age, and page title check.</span>
+              </div>
+              <div class="protocol-item">
+                <strong data-stark-text="Veronica Armor" data-doom-text="Doombot Net">Veronica Armor</strong>
+                <span>Layer 2 · Logistic Regression (89.89% URL) &amp; Calibrated Linear SVM (98.34% email).</span>
+              </div>
+              <div class="protocol-item">
+                <strong data-stark-text="J.A.R.V.I.S. Guardian" data-doom-text="Citadel Decree">J.A.R.V.I.S. Guardian</strong>
+                <span>Layer 3 · Rule engine combining all signals into a plain-English Safe, Caution, or High Risk verdict.</span>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -240,8 +301,8 @@
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <span>CyberShield-AI · Flask Engine</span>
-      <span>PhiUSIIL hosts · Seven Email Datasets · Optional live checks</span>
+      <span data-stark-text="CyberShield-AI · Stark Defense Grid" data-doom-text="CyberShield-AI · Latverian Citadel">CyberShield-AI · Stark Defense Grid</span>
+      <span>ICTAK DSA · Proof that every link can be verified</span>
     </div>
   </footer>
 </body>

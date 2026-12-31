@@ -87,7 +87,7 @@
     </div>
   </nav>
 
-  <main class="page-section">
+  <main class="page-section page-scanner">
     <div class="container">
       <div class="page-head">
         <div>
@@ -97,6 +97,12 @@
           </p>
         </div>
         <a class="btn-ghost" href="/dashboard#history">View history</a>
+      </div>
+
+      <div class="pipeline-rail mono" aria-label="Verification layers">
+        <span class="pipe-step is-active" data-stark-text="L1 · E.D.I.T.H. Recon" data-doom-text="L1 · Arcane Eye">L1 · E.D.I.T.H. Recon</span>
+        <span class="pipe-step is-active" data-stark-text="L2 · Veronica ML" data-doom-text="L2 · Doombot ML">L2 · Veronica ML</span>
+        <span class="pipe-step is-active" data-stark-text="L3 · J.A.R.V.I.S. Guardian" data-doom-text="L3 · Citadel Decree">L3 · J.A.R.V.I.S. Guardian</span>
       </div>
 
       <div class="scanner-grid">
@@ -171,7 +177,7 @@
         </section>
 
         <aside class="panel-card">
-          <h3>How to read a result</h3>
+          <h3 data-stark-text="S.H.I.E.L.D. Briefing" data-doom-text="Doom Briefing">S.H.I.E.L.D. Briefing</h3>
           <p class="table-sub">A low score cannot verify the sender or page.</p>
           <div class="trust-list">
             <div class="trust-item">
@@ -198,7 +204,7 @@
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <span>CyberShield-AI · Flask Engine</span>
+      <span data-stark-text="CyberShield-AI · J.A.R.V.I.S. Scanner" data-doom-text="CyberShield-AI · Doom Scanner">CyberShield-AI · J.A.R.V.I.S. Scanner</span>
       <span>Read-only checks · Optional live checks</span>
     </div>
   </footer>
@@ -518,7 +524,8 @@
         clearOutput();
         tabUrl.disabled = tabEmail.disabled = true;
         submitBtn.disabled = true;
-        submitBtn.textContent = "Scanning...";
+        const activeMode = document.documentElement.getAttribute("data-theme") === "doom" ? "doom" : "stark";
+        submitBtn.textContent = activeMode === "doom" ? "Doom scanning..." : "J.A.R.V.I.S. scanning...";
 
         try {
           const response = await fetch("/api/scan-url", {
@@ -558,7 +565,8 @@
         clearOutput();
         tabUrl.disabled = tabEmail.disabled = true;
         submitBtn.disabled = true;
-        submitBtn.textContent = "Scanning...";
+        const activeMode = document.documentElement.getAttribute("data-theme") === "doom" ? "doom" : "stark";
+        submitBtn.textContent = activeMode === "doom" ? "Doom scanning..." : "J.A.R.V.I.S. scanning...";
 
         try {
           const response = await fetch("/api/scan-email", {

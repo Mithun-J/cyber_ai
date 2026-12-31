@@ -16,51 +16,51 @@
   font-display: swap;
 }
 
-/* Stark mode (default): burgundy red and starlight blue with cosmic depth */
+/* Stark mode (default): velvet burgundy-red cinema grading with warm champagne-rose gold trim */
 :root,
 [data-theme="stark"],
 [data-theme="dark-knight"],
 [data-theme="dark"] {
-  --bg: #07040d;
+  --bg: #080406;
   --bg-radial:
-    radial-gradient(1080px 580px at 14% -6%, rgba(148, 22, 54, 0.3), transparent 64%),
-    radial-gradient(920px 540px at 90% 14%, rgba(86, 24, 96, 0.18), transparent 64%),
-    radial-gradient(760px 440px at 50% 102%, rgba(96, 210, 255, 0.16), transparent 62%);
-  --surface: rgba(18, 10, 22, 0.82);
-  --surface-solid: #120a16;
-  --surface-2: rgba(28, 15, 32, 0.9);
-  --surface-nav: rgba(12, 7, 16, 0.86);
-  --panel-active-bg: linear-gradient(155deg, rgba(184, 29, 72, 0.18) 0%, rgba(18, 10, 22, 0.96) 66%);
-  --ink: #f6f4fa;
-  --ink-dim: #c3bacd;
-  --ink-muted: #9186a0;
-  --accent: #b81d48;
-  --accent-strong: #8f1436;
+    radial-gradient(1100px 600px at 14% -8%, rgba(168, 24, 60, 0.28), transparent 62%),
+    radial-gradient(920px 540px at 90% 14%, rgba(102, 18, 46, 0.22), transparent 64%),
+    radial-gradient(760px 440px at 50% 102%, rgba(230, 194, 162, 0.085), transparent 62%);
+  --surface: rgba(19, 9, 14, 0.84);
+  --surface-solid: #13090e;
+  --surface-2: rgba(29, 14, 20, 0.9);
+  --surface-nav: rgba(12, 6, 9, 0.86);
+  --panel-active-bg: linear-gradient(155deg, rgba(201, 34, 75, 0.16) 0%, rgba(19, 9, 14, 0.96) 66%);
+  --ink: #faf5f3;
+  --ink-dim: #cab9b7;
+  --ink-muted: #988385;
+  --accent: #c9224b;
+  --accent-strong: #9e183a;
   --accent-ink: #ffffff;
-  --accent-soft: rgba(184, 29, 72, 0.18);
-  --gold: #a880ff;
-  --gold-soft: rgba(168, 128, 255, 0.14);
-  --sky: #70dbff;
-  --sky-soft: rgba(112, 219, 255, 0.15);
+  --accent-soft: rgba(201, 34, 75, 0.16);
+  --gold: #e6c2a2;
+  --gold-soft: rgba(230, 194, 162, 0.13);
+  --sky: #e6c2a2;
+  --sky-soft: rgba(230, 194, 162, 0.13);
   --mint: #2ce09c;
   --mint-soft: rgba(44, 224, 156, 0.11);
-  --amber: #f0a83a;
-  --amber-soft: rgba(240, 168, 58, 0.12);
-  --accent-glow: 0 10px 28px rgba(0, 0, 0, 0.58), 0 0 22px rgba(184, 29, 72, 0.3);
-  --border: rgba(190, 220, 255, 0.11);
-  --border-accent: rgba(184, 29, 72, 0.56);
+  --amber: #e6b87d;
+  --amber-soft: rgba(230, 184, 125, 0.13);
+  --accent-glow: 0 10px 28px rgba(0, 0, 0, 0.58), 0 0 24px rgba(201, 34, 75, 0.28);
+  --border: rgba(230, 194, 162, 0.12);
+  --border-accent: rgba(201, 34, 75, 0.54);
   --safe: #2ce09c;
   --safe-soft: rgba(44, 224, 156, 0.11);
   --safe-border: rgba(44, 224, 156, 0.34);
-  --warn: #f0a83a;
-  --warn-soft: rgba(240, 168, 58, 0.12);
-  --danger: #ff4f73;
-  --danger-soft: rgba(255, 79, 115, 0.14);
-  --shadow-card: 0 18px 42px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(112, 219, 255, 0.1);
+  --warn: #e6b87d;
+  --warn-soft: rgba(230, 184, 125, 0.13);
+  --danger: #ff4b6e;
+  --danger-soft: rgba(255, 75, 110, 0.14);
+  --shadow-card: 0 18px 42px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(230, 194, 162, 0.11);
   --fig-filter: invert(0.92) hue-rotate(175deg) contrast(1.06);
-  --fig-bg: #140c1a;
-  --radar-ring: rgba(112, 219, 255, 0.44);
-  --radar-ring-2: rgba(184, 29, 72, 0.32);
+  --fig-bg: #150a0f;
+  --radar-ring: rgba(230, 194, 162, 0.38);
+  --radar-ring-2: rgba(201, 34, 75, 0.32);
   color-scheme: dark;
 }
 
@@ -451,6 +451,7 @@ main {
 }
 
 .arc-core-btn {
+  position: relative;
   width: 56px;
   height: 56px;
   padding: 0;
@@ -463,6 +464,22 @@ main {
   cursor: pointer;
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.56), inset 0 0 14px var(--accent-soft);
   transition: transform 0.22s ease, background-color 0.2s ease, border-color 0.2s ease;
+}
+
+/* Soft breathing energy halo around the closed Arc Reactor */
+.arc-core-btn::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  border: 1px solid var(--radar-ring);
+  pointer-events: none;
+  animation: reactorPulse 3.4s ease-in-out infinite;
+}
+
+.arc-core-btn.is-open::after {
+  opacity: 0;
+  animation: none;
 }
 
 .arc-core-btn:hover {
@@ -499,25 +516,25 @@ main {
   animation-duration: 4.5s;
 }
 
-/* Subtle starlight seam glow on hovered cards in Stark mode */
+/* Subtle champagne-gold seam glow on hovered cards in Stark mode */
 [data-theme="stark"] .cyber-panel:hover,
 [data-theme="stark"] .panel-card:hover {
-  border-color: rgba(112, 219, 255, 0.38);
+  border-color: rgba(230, 194, 162, 0.36);
 }
 
-/* Cosmic starlight-blue Arc Reactor core over deep burgundy aura in Stark mode */
+/* Warm champagne-rose & ruby Arc Reactor core in Stark mode */
 [data-theme="stark"] .arc-core-btn {
   color: var(--sky);
-  background: rgba(10, 10, 22, 0.92);
-  border-color: rgba(112, 219, 255, 0.58);
-  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.65), 0 0 20px rgba(112, 219, 255, 0.3), 0 0 38px rgba(184, 29, 72, 0.2), inset 0 0 12px rgba(112, 219, 255, 0.16);
+  background: rgba(18, 9, 14, 0.94);
+  border-color: rgba(230, 194, 162, 0.52);
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.66), 0 0 18px rgba(201, 34, 75, 0.34), 0 0 36px rgba(230, 194, 162, 0.16), inset 0 0 12px rgba(230, 194, 162, 0.14);
 }
 
 [data-theme="stark"] .arc-core-btn:hover,
 [data-theme="stark"] .arc-core-btn.is-open {
   border-color: var(--sky);
-  background: rgba(14, 20, 38, 0.94);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.68), 0 0 28px rgba(112, 219, 255, 0.44), 0 0 46px rgba(184, 29, 72, 0.26), inset 0 0 14px rgba(112, 219, 255, 0.22);
+  background: rgba(26, 12, 19, 0.96);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.68), 0 0 26px rgba(201, 34, 75, 0.48), 0 0 44px rgba(230, 194, 162, 0.24), inset 0 0 14px rgba(230, 194, 162, 0.2);
 }
 
 [data-theme="stark"] .arc-tether.is-lit {
@@ -729,11 +746,109 @@ main {
 
 /* Home landing hero */
 .hero-page {
+  position: relative;
+  overflow: hidden;
   display: flex;
   align-items: center;
   padding: 20px 0 132px;
   min-height: calc(100vh - 76px);
 }
+
+.hero-content {
+  position: relative;
+  z-index: 2;
+}
+
+/* Clean animated orbital HUD ring behind hero (no heavy background still image) */
+.hero-art-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.hero-hud-ring {
+  position: absolute;
+  top: 30%;
+  left: 50%;
+  width: min(520px, 86vw);
+  height: min(520px, 86vw);
+  transform: translate(-50%, -50%);
+  opacity: 0.42;
+}
+
+.hero-hud-ring .hud-ring-a,
+.hero-hud-ring .hud-ring-b,
+.hero-hud-ring .hud-ring-c,
+.hero-hud-ring .hud-cross {
+  stroke: var(--sky);
+  transform-origin: 300px 300px;
+}
+
+.hero-hud-ring .hud-hex-seal {
+  stroke: var(--accent);
+  opacity: 0;
+  transform-origin: 300px 300px;
+  transition: opacity 0.4s ease;
+}
+
+.hud-stark-heart {
+  stroke: var(--sky);
+  transition: opacity 0.45s ease;
+}
+
+.hud-stark-heart .heart-coils {
+  stroke: var(--sky);
+  transform-origin: 300px 300px;
+  animation: orbitSpin 36s linear infinite;
+}
+
+.hud-stark-heart .heart-tri-outer {
+  stroke: var(--accent);
+  fill: var(--accent);
+  opacity: 0.72;
+}
+
+.hud-stark-heart .heart-tri-inner {
+  stroke: var(--sky);
+  fill: var(--sky);
+  opacity: 0.78;
+}
+
+.hud-stark-heart .heart-core-ring {
+  transform-origin: 300px 306px;
+  animation: orbitSpinReverse 18s linear infinite;
+}
+
+.hud-stark-heart .heart-core-glow {
+  fill: #fff2e8;
+  transform-origin: 300px 306px;
+  filter: drop-shadow(0 0 18px var(--sky)) drop-shadow(0 0 36px var(--accent));
+  animation: heartPulse 3.6s ease-in-out infinite;
+}
+
+[data-theme="doom"] .hud-stark-heart {
+  opacity: 0;
+}
+
+[data-theme="doom"] .hero-hud-ring :is(.hud-ring-a, .hud-ring-b, .hud-ring-c, .hud-cross, .hud-hex-seal) {
+  stroke: var(--accent);
+}
+
+[data-theme="doom"] .hero-hud-ring .hud-hex-seal {
+  opacity: 0.85;
+}
+
+@keyframes heartPulse {
+  0%, 100% { transform: scale(1); opacity: 0.65; }
+  50% { transform: scale(1.22); opacity: 0.95; }
+}
+
+.hero-hud-ring .hud-ring-a { animation: orbitSpin 42s linear infinite; }
+.hero-hud-ring .hud-ring-b { animation: orbitSpinReverse 28s linear infinite; }
+.hero-hud-ring .hud-ring-c { animation: orbitSpin 60s linear infinite; }
+.hero-hud-ring .hud-hex-seal { animation: orbitSpinReverse 72s linear infinite; }
 
 .hero-top {
   text-align: center;
@@ -773,19 +888,19 @@ main {
   letter-spacing: -0.025em;
   text-wrap: balance;
   color: var(--ink);
-  text-shadow: 0 2px 24px rgba(112, 219, 255, 0.14), 0 8px 28px rgba(0, 0, 0, 0.65);
+  text-shadow: 0 2px 24px rgba(230, 194, 162, 0.14), 0 8px 28px rgba(0, 0, 0, 0.65);
   animation: heroRise 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .hero-title .line-dim {
   display: block;
-  color: #ff2e55;
+  color: #e62853;
   text-shadow: none;
-  background: linear-gradient(100deg, #ff5470 0%, #e61e43 44%, #9c0f38 100%);
+  background: linear-gradient(100deg, #f3c6a8 0%, #e62853 46%, #941134 100%);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 0 24px rgba(230, 30, 67, 0.34)) drop-shadow(0 8px 20px rgba(0, 0, 0, 0.62));
+  filter: drop-shadow(0 0 24px rgba(201, 34, 75, 0.32)) drop-shadow(0 8px 20px rgba(0, 0, 0, 0.62));
 }
 
 [data-theme="doom"] .hero-title {
@@ -818,7 +933,7 @@ main {
   flex-wrap: wrap;
   justify-content: center;
   gap: 14px;
-  margin: 34px auto 52px;
+  margin: 30px auto 20px;
   animation: heroRise 0.55s 0.14s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
@@ -858,6 +973,94 @@ main {
 .bracket-tab.is-active:hover {
   background: var(--accent-strong);
   color: var(--accent-ink);
+}
+
+/* Subtle Stark / Doom live system telemetry strip under hero CTAs */
+.protocol-readout {
+  margin: 0 auto 38px;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: rgba(8, 8, 16, 0.56);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+  cursor: pointer;
+  transition: border-color 0.2s ease, transform 0.2s ease;
+  animation: heroRise 0.6s 0.16s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.protocol-readout:hover {
+  border-color: var(--sky);
+  transform: translateY(-1px);
+}
+
+[data-theme="doom"] .protocol-readout:hover {
+  border-color: var(--accent);
+}
+
+.protocol-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--sky);
+  box-shadow: 0 0 10px var(--sky);
+  animation: dotPulse 2.4s ease-in-out infinite;
+}
+
+[data-theme="doom"] .protocol-dot {
+  background: var(--accent);
+  box-shadow: 0 0 10px var(--accent);
+}
+
+/* Subtle J.A.R.V.I.S. corner reticle brackets on hovered module and team cards */
+.cyber-panel::before,
+.cyber-panel::after,
+.member-card::before,
+.member-card::after {
+  content: "";
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+
+.cyber-panel::before,
+.member-card::before {
+  top: 10px;
+  left: 10px;
+  border-top: 1.5px solid var(--sky);
+  border-left: 1.5px solid var(--sky);
+  transform: translate(3px, 3px);
+}
+
+.cyber-panel::after,
+.member-card::after {
+  right: 10px;
+  bottom: 10px;
+  border-right: 1.5px solid var(--sky);
+  border-bottom: 1.5px solid var(--sky);
+  transform: translate(-3px, -3px);
+}
+
+[data-theme="doom"] :is(.cyber-panel, .member-card)::before,
+[data-theme="doom"] :is(.cyber-panel, .member-card)::after {
+  border-color: var(--accent);
+}
+
+.cyber-panel:hover::before,
+.cyber-panel:hover::after,
+.member-card:hover::before,
+.member-card:hover::after {
+  opacity: 0.78;
+  transform: translate(0, 0);
 }
 
 /* Balanced 4-column module row with generous breathing room */
@@ -1282,11 +1485,31 @@ main {
 
 /* Scan result card */
 .result-box {
+  position: relative;
+  overflow: hidden;
   margin-top: 22px;
   padding: 20px;
   border-radius: 18px;
   border: 1px solid var(--border);
   background: var(--surface-solid);
+}
+
+/* One-shot subtle HUD scan sweep when a result card appears */
+.result-box::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--sky), transparent);
+  opacity: 0;
+  pointer-events: none;
+  animation: scanSweep 0.85s ease-out 1;
+}
+
+[data-theme="doom"] .result-box::after {
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
 }
 
 .result-box.tier-safe {
@@ -1807,6 +2030,8 @@ main {
 }
 
 .member-card {
+  position: relative;
+  overflow: hidden;
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -1966,6 +2191,421 @@ main {
 @keyframes orbitSpinReverse {
   from { transform: rotate(360deg); }
   to { transform: rotate(0deg); }
+}
+
+.member-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.member-callsign {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.03);
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+.member-card:hover .member-callsign {
+  border-color: var(--sky);
+  color: var(--sky);
+}
+
+[data-theme="doom"] .member-card:hover .member-callsign {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.data-table tbody tr {
+  transition: background-color 0.16s ease;
+}
+
+.data-table tbody tr:hover {
+  background: var(--sky-soft);
+}
+
+[data-theme="doom"] .data-table tbody tr:hover {
+  background: var(--accent-soft);
+}
+
+/* Diagonal charge shimmer across primary CTAs on hover */
+.btn-primary,
+.bracket-tab.is-active {
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-primary::after,
+.bracket-tab.is-active::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 32%, rgba(255, 255, 255, 0.28) 50%, transparent 68%);
+  transform: translateX(-120%);
+  pointer-events: none;
+}
+
+.btn-primary:hover::after,
+.bracket-tab.is-active:hover::after {
+  animation: ctaShimmer 0.72s ease;
+}
+
+/* Soft cursor spotlight inside holographic tilted cards */
+.cyber-panel,
+.member-card {
+  background-image: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), rgba(230, 194, 162, 0.09), transparent 65%);
+}
+
+[data-theme="doom"] :is(.cyber-panel, .member-card) {
+  background-image: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), rgba(30, 230, 168, 0.09), transparent 65%);
+}
+
+/* Distinct page identities: Scanner pipeline rail, Dashboard KPI strip, Team dossier */
+.pipeline-rail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.pipe-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.pipe-step::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ink-muted);
+}
+
+.pipe-step.is-active {
+  border-color: var(--border-accent);
+  color: var(--ink);
+}
+
+.pipe-step.is-active::before {
+  background: var(--accent);
+  box-shadow: 0 0 8px var(--accent);
+}
+
+.page-scanner .scanner-grid > .panel-card:first-child {
+  border-top: 2px solid var(--accent);
+}
+
+.page-scanner .scanner-grid > aside.panel-card {
+  background: linear-gradient(180deg, var(--accent-soft), transparent 180px), var(--surface);
+}
+
+.kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
+.kpi-tile {
+  padding: 18px 20px;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+
+.kpi-tile span {
+  display: block;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  margin-bottom: 6px;
+}
+
+.kpi-tile strong {
+  font-size: 1.55rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.kpi-tile.tone-accent strong { color: var(--accent); }
+.kpi-tile.tone-sky strong { color: var(--sky); }
+
+.dossier-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+  padding: 20px 24px;
+  border-radius: 18px;
+  border: 1px solid var(--border);
+  background: linear-gradient(120deg, var(--accent-soft), transparent 55%), var(--surface);
+}
+
+.dossier-banner strong {
+  display: block;
+  font-size: 0.92rem;
+  color: var(--ink);
+}
+
+.dossier-banner span {
+  font-size: 0.8rem;
+  color: var(--ink-dim);
+}
+
+.page-team .member-card {
+  border-bottom: 2px solid var(--accent);
+}
+
+.page-team .member-card.tone-sky {
+  border-bottom-color: var(--sky);
+}
+
+.page-team .member-card.tone-slate {
+  border-bottom-color: var(--ink-dim);
+}
+
+@media (max-width: 900px) {
+  .kpi-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 520px) {
+  .kpi-strip {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Framed Stark / Doom artwork + 3 real defense protocols showcase */
+.protocol-showcase {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: 28px;
+  align-items: center;
+  margin-top: 34px;
+  padding: 24px;
+  border-radius: 22px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+
+.showcase-media {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: #05050a;
+}
+
+.showcase-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: opacity 0.55s ease, transform 0.6s ease;
+}
+
+.showcase-img-stark { opacity: 1; }
+.showcase-img-doom { opacity: 0; }
+[data-theme="doom"] .showcase-img-stark { opacity: 0; }
+[data-theme="doom"] .showcase-img-doom { opacity: 1; }
+
+.protocol-showcase:hover .showcase-img {
+  transform: scale(1.045);
+}
+
+.showcase-caption {
+  position: absolute;
+  left: 14px;
+  bottom: 14px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: rgba(5, 6, 12, 0.78);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--sky);
+}
+
+[data-theme="doom"] .showcase-caption {
+  color: var(--accent);
+}
+
+.showcase-copy h2 {
+  font-size: 1.45rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.showcase-sub {
+  margin: 8px 0 18px;
+  font-size: 0.88rem;
+  color: var(--ink-dim);
+}
+
+.protocol-list {
+  display: grid;
+  gap: 12px;
+}
+
+.protocol-item {
+  padding: 13px 15px;
+  border-radius: 13px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+}
+
+.protocol-item strong {
+  display: block;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--sky);
+  margin-bottom: 3px;
+}
+
+[data-theme="doom"] .protocol-item strong {
+  color: var(--accent);
+}
+
+.protocol-item span {
+  font-size: 0.8rem;
+  line-height: 1.55;
+  color: var(--ink-dim);
+}
+
+/* Smooth scroll-reveal entrance */
+.reveal-on-scroll,
+.step-card {
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1), transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.reveal-on-scroll.is-visible,
+.step-card.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Top edge telemetry boot beam on page load */
+.hud-boot-beam {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  z-index: 90;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, var(--sky), var(--accent), transparent);
+  animation: bootSweep 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+[data-theme="doom"] .hud-boot-beam {
+  background: linear-gradient(90deg, transparent, var(--accent), var(--sky), transparent);
+}
+
+/* Reactor overcharge spin boost easter egg */
+.arc-core-btn.is-overcharged {
+  transform: scale(1.16);
+  box-shadow: 0 0 42px var(--sky), 0 0 70px var(--accent);
+}
+
+[data-theme="doom"] .arc-core-btn.is-overcharged {
+  box-shadow: 0 0 42px var(--accent), 0 0 70px var(--sky);
+}
+
+.arc-core-btn.is-overcharged .arc-ring-outer {
+  animation-duration: 0.65s;
+}
+
+.arc-core-btn.is-overcharged .arc-ring-inner {
+  animation-duration: 0.9s;
+}
+
+@media (max-width: 900px) {
+  .protocol-showcase {
+    grid-template-columns: 1fr;
+    padding: 18px;
+  }
+}
+
+@keyframes heroArtDrift {
+  from { transform: scale(1); }
+  to { transform: scale(1.06); }
+}
+
+@keyframes ctaShimmer {
+  from { transform: translateX(-120%); }
+  to { transform: translateX(120%); }
+}
+
+@keyframes bootSweep {
+  0% { transform: translateX(-100%); opacity: 1; }
+  85% { opacity: 0.9; }
+  100% { transform: translateX(100%); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-art,
+  .hero-hud-ring .hud-ring-a,
+  .hero-hud-ring .hud-ring-b,
+  .hero-hud-ring .hud-ring-c,
+  .hero-hud-ring .hud-hex-seal,
+  .btn-primary:hover::after,
+  .bracket-tab.is-active:hover::after {
+    animation: none;
+  }
+  .reveal-on-scroll,
+  .step-card {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes reactorPulse {
+  0%, 100% { transform: scale(1); opacity: 0.25; }
+  50% { transform: scale(1.16); opacity: 0.62; }
+}
+
+@keyframes scanSweep {
+  0% { transform: translateY(0); opacity: 0.85; }
+  100% { transform: translateY(260px); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arc-core-btn::after,
+  .protocol-dot,
+  .result-box::after {
+    animation: none;
+  }
 }
 
 @keyframes floatShield {

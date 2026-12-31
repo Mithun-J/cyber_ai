@@ -91,12 +91,31 @@
     <div class="container">
       <div class="page-head">
         <div>
-          <h1 class="page-title">Model Dashboard</h1>
+          <h1 class="page-title" data-stark-text="Hall of Models" data-doom-text="Vault of Latveria">Hall of Models</h1>
           <p class="page-sub">
             These scores measure the two classifiers on held-out data. Guardian considers additional evidence before giving a verdict.
           </p>
         </div>
         <a class="btn-primary" href="/scanner">Run New Scan</a>
+      </div>
+
+      <div class="kpi-strip">
+        <div class="kpi-tile tone-accent">
+          <span>URL Accuracy</span>
+          <strong id="kpi-url-acc" class="mono">—</strong>
+        </div>
+        <div class="kpi-tile tone-sky">
+          <span>Email Accuracy</span>
+          <strong id="kpi-email-acc" class="mono">—</strong>
+        </div>
+        <div class="kpi-tile">
+          <span>Held-Out Hosts</span>
+          <strong id="kpi-url-rows" class="mono">—</strong>
+        </div>
+        <div class="kpi-tile">
+          <span>Held-Out Emails</span>
+          <strong id="kpi-email-rows" class="mono">—</strong>
+        </div>
       </div>
 
       <div class="dash-grid-2">
@@ -120,7 +139,7 @@
 
       <!-- Recent scans -->
       <section id="history" class="panel-card">
-        <h3>Recent scans</h3>
+        <h3 data-stark-text="S.H.I.E.L.D. Scan Log" data-doom-text="Citadel Scan Log">S.H.I.E.L.D. Scan Log</h3>
         <p class="table-sub">Saved in this browser. Clear history to remove these results.</p>
         <div class="history-controls">
           <div class="history-control-group">
@@ -156,7 +175,7 @@
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <span>CyberShield-AI · Model Dashboard</span>
+      <span data-stark-text="CyberShield-AI · Hall of Models" data-doom-text="CyberShield-AI · Vault of Latveria">CyberShield-AI · Hall of Models</span>
       <span>Test results from the saved models</span>
     </div>
   </footer>
@@ -239,17 +258,25 @@
             ? Number(emailData.test_rows).toLocaleString() + " held-out emails"
             : "Held-out split";
 
+          const urlBest = (urlData.models && urlData.models[0]) || null;
+          const emailBest = (emailData.models && emailData.models[0]) || null;
+
+          if (urlBest) document.getElementById("kpi-url-acc").textContent = (Number(urlBest.accuracy || 0) * 100).toFixed(2) + "%";
+          if (emailBest) document.getElementById("kpi-email-acc").textContent = (Number(emailBest.accuracy || 0) * 100).toFixed(2) + "%";
+          if (urlData.test_rows) document.getElementById("kpi-url-rows").textContent = Number(urlData.test_rows).toLocaleString();
+          if (emailData.test_rows) document.getElementById("kpi-email-rows").textContent = Number(emailData.test_rows).toLocaleString();
+
           window.renderModelScorecard(
             document.getElementById("scorecard-url"),
             "URL",
-            (urlData.models && urlData.models[0]) || null,
+            urlBest,
             `Test accuracy on ${urlSplitText}`,
             "accent"
           );
           window.renderModelScorecard(
             document.getElementById("scorecard-email"),
             "Email",
-            (emailData.models && emailData.models[0]) || null,
+            emailBest,
             `Test accuracy on ${emailSplitText}`,
             "sky"
           );
