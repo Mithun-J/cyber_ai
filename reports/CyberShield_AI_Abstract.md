@@ -1,58 +1,52 @@
 # CyberShield-AI
-**Explainable Multi-Modal Cyber Threat Detection and Fraud Intelligence Platform**  
+**Phishing URL and Email Detection Platform with Layered Evidence Verification**
 **ABSTRACT**
 
 ---
 
 ### 1. Project and Team Details
-- **Project Title:** CyberShield-AI – Explainable Multi-Modal Cyber Threat Detection and Fraud Intelligence Platform.
+- **Project Title:** CyberShield-AI - Phishing URL and Email Detection Platform.
+- **Programme:** ICTAK Data Science & Analytics Main Project.
 - **Team Members:** Mithun J, Sharon Sell Norbert, Adharsh Anil.
 
 ### 2. Domain Selection
-- **Selected Domain:** Cybersecurity Analytics, Threat Intelligence, and Financial Fraud Detection.
-- **Industry / Business Context:** Financial institutions, enterprises, e-commerce platforms, and security operations centers (SOCs) rely on continuous monitoring across web links, corporate email, network traffic, and payment transactions. Automated machine-learning triage paired with clear feature explanations can help analysts identify malicious activity earlier and prioritize incident response.
+- **Selected Domain:** Cybersecurity Analytics and Phishing Defense.
+- **Business Context:** Individuals, students, and organizations frequently receive deceptive links and spoofed emails. Automated triage paired with clear rule-based explanations helps users pause before clicking malicious links without uploading private content to third-party scanning services by default.
 
-### 3. Problem Identification
-- **Problem:** Organizations face concurrent threats across multiple channels, including phishing URLs, deceptive emails, botnet-infected network hosts, and fraudulent financial transactions. Reviewing massive volumes of alerts manually is impractical, and conventional black-box alerts often omit why an item was flagged.
-- **Why it is important:** Early, interpretable detection across web, email, network, and transaction vectors minimizes credential compromise, downtime, and financial loss.
-- **Impact on the business:**
-  – Financial losses from phishing, payment card fraud, and account takeover.
-  – Network downtime, malware spread, and botnet command-and-control compromise.
-  – Alert fatigue and inefficient allocation of security analyst time.
+### 3. Problem Statement and Objectives
+- **Problem:** Phishing URLs and emails rely on subtle lookalike domains, urgent wording, and embedded links. Manual review is error-prone, and black-box probability scores alone often fail to explain why a link should be trusted or reviewed (especially when domain popularity conflicts with URL patterns).
+- **Objectives:**
+  1. Clean, deduplicate, and audit two real-world public phishing datasets without synthetic oversampling.
+  2. Prevent data leakage by grouping related URL domains across train/calibration/test splits and removing duplicate email texts across splits.
+  3. Compare classical ML classifiers using cross-validation and probability calibration, keeping only the winning pipeline per task.
+  4. Combine offline Tranco Top 1 million reputation, ML scores, optional SSRF-safe live checks, and transparent Layer 3 Guardian rules inside a Flask web application.
 
-### 4. Dataset Details
-- **Datasets Selected (5 Real-Origin Public Datasets):**
-  1. **PhiUSIIL Phishing URL Dataset** (UCI ML Repository ID `967`, CC BY 4.0) — `235,795` raw rows × `56` columns (`235,370` after URL deduplication; `54` URL and webpage features). Link: https://archive.ics.uci.edu/dataset/967/phiusiil+phishing+url+dataset
-  2. **MURL V2 Malicious URL Dataset** (Mendeley Data DOI `10.17632/5fk24y4xmg.2`, CC BY 4.0) — `783,705` raw URLs (`783,702` clean across `benign`, `phishing`, `defacement`, `malware`, `spam`, and `exploit`; merged cleanly with PhiUSIIL into `1,017,906` unique URLs). Link: https://data.mendeley.com/datasets/5fk24y4xmg/2
-  3. **Seven Phishing Email Datasets** (Hugging Face `puyang2025/seven-phishing-email-datasets`, real historical email corpora: `TREC-05/06/07`, `CEAS-08`, `Enron`, `Assassin`, `Ling`) — `203,017` raw rows × `8` columns (`200,964` clean deduplicated rows). Link: https://huggingface.co/datasets/puyang2025/seven-phishing-email-datasets
-  4. **CTU-13 Botnet Traffic Dataset** (Stratosphere Lab, CTU Prague, CC-BY) — `19,976,700` raw bidirectional NetFlows across `13` captured scenarios (`728,561` unique labeled `Botnet` vs. `Normal` flows after removing unlabelled `Background` traffic and lab IP identifiers). Link: https://www.stratosphereips.org/datasets-ctu13
-  5. **ULB Credit Card Fraud Detection Dataset** (OpenML ID `42175` / MLG-ULB, DbCL v1.0) — `284,807` anonymised European cardholder transactions × `31` features (`283,726` after deduplication; `473` fraudulent transactions, `0.1667%`). Links: https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud | https://www.openml.org/d/42175
-- **Data Type:** Structured tabular telemetry (URL features, bidirectional NetFlows, PCA transaction vectors) and unstructured email text with verified authentic labels.
+### 4. Final Dataset Details (2 Active Public Datasets + 1 Reputation List)
+1. **PhiUSIIL Phishing URL Dataset** (UCI ML Repository ID `967`, CC BY 4.0)
+   - `235,370` source rows -> `219,020` unique normalized hosts after deduplication and conflicting-label removal (`141,707` train / `24,255` calibration / `53,058` held-out test; `0` overlapping domain groups).
+   - Modeled with `40,050` features (character TF-IDF on host, one-hot encoded TLD, and 10 numeric lexical/sensitive-term signals extracted identically in training and Flask).
+2. **Seven Phishing Email Datasets** (Hugging Face `puyang2025/seven-phishing-email-datasets`: `TREC-05/06/07`, `CEAS-08`, `Enron`, `Assassin`, `Ling`)
+   - `200,437` source rows -> `200,397` unique email texts (`160,326` train / `40,071` held-out test).
+   - Modeled with `20,002` features (word and word-pair TF-IDF + one-hot encoded `urls` link indicator).
+3. **Tranco Top 1 Million Ranking Archive** (`tranco-list.eu`, stored locally as `output/ml_data/tranco_top1m.zip`)
+   - Used offline by Layer 1 for exact-host and parent-domain popularity lookup.
 
-### 5. Proposed Data Analysis Approach
-- **Aspects to analyse:** URL lexical and structural characteristics, email corpus distributions and length patterns, scenario-wise network protocol and traffic profiles, and extreme class imbalance in payment fraud.
-- **Patterns, trends and anomalies to identify:**
-  – Lookalike URL structures, length anomalies, and threat-category distributions.
-  – Phishing and social-engineering language cues across diverse email corpora.
-  – Abnormal botnet NetFlow durations, packet/byte ratios, and port behavior.
-  – Statistical anomalies in transaction amounts and PCA components (`V1–V28`).
-- **Techniques:**
-  – Unified ETL, data cleaning, schema standardization, cross-source URL deduplication, and Exploratory Data Analysis (EDA) in Python/Jupyter notebooks.
-  – Supervised binary and multiclass classification (`Scikit-learn`, `XGBoost`, `LightGBM`, `TF-IDF`, `NLTK`) using leakage-aware splits and authentic class-weighting without synthetic oversampling (no SMOTE/ADASYN).
-  – Evaluation via precision, recall, F1-score, ROC-AUC, precision-recall curves, and confusion matrices.
-  – Explainable AI via SHAP and token-weight attributions, NetworkX threat relationship graphing, SQLite scan history, and an Ollama RAG security assistant.
+### 5. Methodology and Final Model Results
+Each task compares Logistic Regression, Linear SVM, and Multinomial Naive Bayes across two settings using 3-fold cross-validation scored by phishing F1. Winning pipelines are sigmoid-calibrated and verified with SHA-256 fingerprints at app startup.
 
-### 6. Expected Business Benefits
-- **Operations and efficiency:** Prioritize high-risk URLs, emails, network flows, and transactions quickly in one unified interface.
-- **Cost and risk reduction:** Support earlier containment of phishing, botnet activity, and financial fraud.
-- **Better decisions:** Provide transparent SHAP and feature-level evidence explaining every alert and balancing false positives against missed threats.
-- **Operational reliability:** Track incident histories, graph relationships, and audit reports cleanly inside an academic prototype *(expected benefits prior to production deployment)*.
+| Task | Winning Pipeline | Accuracy | Precision | Recall | F1 Score | ROC-AUC | Brier | Test Rows |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| **URL** | Logistic Regression (`C = 5.0`, calibrated) | **89.89%** | 95.44% | 83.37% | 88.99% | 94.82% | 0.07868 | 53,058 |
+| **Email** | Linear SVM (`C = 0.5`, calibrated) | **98.34%** | 98.07% | 98.32% | 98.20% | 99.84% | 0.01293 | 40,071 |
 
-### 7. Expected Project Outcome
-- Audited, deduplicated multi-modal datasets and documented ETL/EDA Jupyter notebooks.
-- Modular Python classification pipelines and comparative evaluation benchmarks across all modules.
-- Explainable predictions (SHAP feature attributions and token drivers) plus NetworkX threat graph visualization.
-- Interactive Flask web dashboard for live scanning, scan history, Ollama AI security guidance, and downloadable reports.
+### 6. System Architecture and Delivery
+- **Layer 1 (Reputation & Optional Live Checks):** Offline Tranco Top 1M lookup plus optional read-only, SSRF-hardened DNS/TLS/RDAP/title checks (off by default).
+- **Layer 2 (ML Classifiers):** Shared preprocessing/inference pipelines (`url_best.pkl` and `email_best.pkl`) using the exact same feature extraction functions as the training notebooks.
+- **Layer 3 (Guardian Verdict):** Deterministic rules combining reputation, model score, embedded link scans (up to 5 links per email), and warning signs into Safe, Caution / Needs Review, or High Risk. Optional constrained LLM advice (local Ollama or configured HTTPS endpoint) only selects between two prewritten explanations and never overrides the verdict.
+- **Web Interface:** 4-page pure HTML/CSS/JS + Flask application (`Home`, `Scanner`, `Dashboard`, `Team`) with local-only browser scan history (up to 50 summaries), dual themes (`Stark` and `Doom`), and live hosting on PythonAnywhere (`https://mithun121.pythonanywhere.com/`).
 
-### 8. Abstract Summary (150–250 Words)
-CyberShield-AI is a data-driven cybersecurity decision-support platform designed to help organizations and security analysts detect multi-vector cyber threats and prioritize incident investigations. Sophisticated phishing websites, deceptive emails, automated botnet traffic, and fraudulent financial transactions create substantial operational and financial risk, while manual log review is slow and black-box alerts provide limited insight. The project uses five publicly available benchmark datasets: PhiUSIIL and MURL V2 for URL phishing and threat-category classification, Seven Phishing Email Datasets for email analysis, CTU-13 captured campus NetFlow scenarios for botnet detection, and the ULB Credit Card Fraud dataset for anonymised transaction monitoring. The methodology applies leakage-aware preprocessing, deduplication across overlapping records, exploratory data analysis, and supervised machine-learning classification without synthetic oversampling. Models are compared using precision, recall, F1-score, ROC-AUC, precision-recall analysis, and scenario-aware validation. Explainable AI techniques using SHAP and token-level feature attributions clarify why specific indicators are flagged, paired with NetworkX relationship analysis and an interactive Flask dashboard. The expected outcome is an interpretable academic prototype supporting faster threat triage and transparent security reporting rather than replacing enterprise security infrastructure.
+### 7. Limitations
+- Tranco popularity measures traffic, not page authenticity.
+- Both held-out test partitions were used during earlier iterative experiments and cannot guarantee accuracy on unseen future attacks.
+- Live checks are off by default, block private/non-standard endpoints, and cannot execute JavaScript or follow redirects.
+- This is an academic decision-support prototype, not a replacement for enterprise email/web security controls.

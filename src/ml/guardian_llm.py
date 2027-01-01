@@ -6,6 +6,7 @@ from urllib.parse import urlsplit
 
 from .url_intel import run_with_timeout
 
+# Prewritten safe advice options (the LLM can only pick index 0 or 1)
 ADVICE = {
     "url": [
         "Check the address before entering credentials.",
@@ -21,6 +22,7 @@ ADVICE = {
     ],
 }
 
+# Human-readable labels returned to the frontend for each risk tier
 VERDICT_LABELS = {
     "safe": "Safe",
     "warning": "Caution / Needs Review",
@@ -34,10 +36,12 @@ def ask_llm_choice(provider, facts, choices):
     headers = {"Content-Type": "application/json"}
 
     if is_local:
+        # Talk to a local Ollama server running on this computer
         conn = http.client.HTTPConnection("127.0.0.1", 11434, timeout=2)
         path = "/api/chat"
         model_name = os.getenv("OLLAMA_MODEL", "llama3.2:3b")
     else:
+        # Optional external HTTPS endpoint configured via environment variables
         endpoint = urlsplit(os.getenv("GUARDIAN_CHAT_URL", ""))
         token = os.getenv("GUARDIAN_CHAT_TOKEN")
         model_name = os.getenv("GUARDIAN_CHAT_MODEL")
@@ -67,6 +71,7 @@ def ask_llm_choice(provider, facts, choices):
                 return None
             data = json.loads(response.read(16384))
             message = data if is_local else data["choices"][0]
+            # Ignore anything except a single "0" or "1" so the LLM cannot alter the verdict
             reply = message["message"]["content"].strip()
             if reply in ("0", "1"):
                 return int(reply)
@@ -88,6 +93,7 @@ def build_verdict(kind, tier, reason, use_llm, ml_score):
         "advice_provider": "rules",
     }
 
+    # Only contact Ollama or an external LLM when the user ticks the optional box
     if use_llm:
         notes = {
             "url": [
@@ -119,9 +125,11 @@ def guardian_decide_url(url, intel, ml_score, features, use_llm=False):
     parts = urlsplit(url)
     host = parts.hostname
     root = intel.get("root_domain")
+    # Only trust parent domain rank when the URL is the main domain or www.
     is_main_host = host in (root, "www." + str(root))
     listed = intel.get("exact_rank") or (intel.get("tranco_rank") if is_main_host else None)
 
+    # Pull out the key signals used by the Layer 3 rule checks
     age_days = intel.get("domain_age_days")
     is_new_domain = age_days is not None and 0 <= age_days < 30
     has_password = intel.get("has_password_form")
@@ -129,6 +137,8 @@ def guardian_decide_url(url, intel, ml_score, features, use_llm=False):
     is_medium_risk = ml_score >= 50
     is_high_risk = ml_score >= 75
     live_failed = intel.get("live_status", "offline") not in ("offline", "sampled")
+
+    # Apply strict rules in priority order (highest risk checked first)
 
     if is_new_domain and (has_password or is_high_risk):
         tier, reason = "danger", "Recent registration coincides with a password field or high model score."
@@ -171,6 +181,7 @@ def guardian_decide_url(url, intel, ml_score, features, use_llm=False):
 
 def guardian_decide_email(subject, body, ml_score, scanned_links, use_llm=False, skipped=0):
     """Combine the email model score with any scanned embedded links."""
+    # Combine the email text score with the riskiest link found inside the body
     link_tiers = {item["risk_tier"] for item in scanned_links}
     needs_link_review = any(
         link["risk_tier"] == "warning"
@@ -191,6 +202,7 @@ def guardian_decide_email(subject, body, ml_score, scanned_links, use_llm=False,
     else:
         tier, reason = "safe", "Lower email score with no flagged links. Sender identity remains unverified."
 
+    # Clearly remind users to verify links even when the email wording looks harmless
     result = build_verdict("email", tier, reason, use_llm, ml_score)
     if tier == "safe" and "warning" in link_tiers:
         result["verdict"] = "Lower-risk text / Verify links"

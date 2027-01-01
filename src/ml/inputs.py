@@ -10,7 +10,9 @@ from .url_features import SUSPICIOUS_WORDS
 
 # Bundled public-suffix parser (no internet download needed)
 DOMAIN_PARSER = tldextract.TLDExtract(cache_dir=None, suffix_list_urls=())
+# Regex to pull http/https/www links out of email text
 LINK_PATTERN = re.compile(r"(?:https?://|www\.)[^\s<>'\"()]+", re.I)
+# Block spaces, backslashes, control chars, and broken % encodings
 INVALID_CHARS = re.compile(r'[\s\\<>"\x00-\x1f\x7f-\x9f\ud800-\udfff]|%(?![a-fA-F0-9]{2})')
 
 
@@ -19,11 +21,13 @@ def normalize_url(raw_url):
     if not isinstance(raw_url, str) or not raw_url or len(raw_url) > 2048 or INVALID_CHARS.search(raw_url):
         raise ValueError("Enter a URL without spaces (maximum 2048 characters).")
 
+    # Default bare domains (like example.com) to HTTPS before parsing
     if not re.match(r"^https?://", raw_url, re.I):
         raw_url = "https://" + raw_url
 
     try:
         parts = urlsplit(raw_url)
+        # Reject empty hosts, user:pass@ URLs, port 0, or trailing empty colons
         if not parts.hostname or parts.username is not None or parts.port == 0 or parts.netloc.endswith(":"):
             raise ValueError
 
@@ -38,6 +42,7 @@ def normalize_url(raw_url):
             host = idna.encode(host, uts46=True, std3_rules=True).decode()
             if "." not in host or host.endswith("."):
                 raise ValueError
+            # Validate dotted-number hosts as proper IPv4 addresses
             if re.fullmatch(r"\d+|0x[0-9a-f]+", host.split(".")[-1]):
                 ipaddress.IPv4Address(host)
 
@@ -74,6 +79,7 @@ def model_features(url):
     bad_word_count = sum(word in all_text for word in SUSPICIOUS_WORDS)
     has_login_word = any(word in all_text for word in ["signin", "login", "password", "verify"])
 
+    # Build the exact 10 numeric + 2 text fields expected by url_best.pkl
     return {
         "host": host,
         "ending": host_parts[-1],

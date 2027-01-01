@@ -16,10 +16,14 @@ from urllib.parse import quote, urlsplit
 
 from .inputs import normalize_url, root_domain
 
+# Local offline Tranco Top 1 million ranking archive
 TRANCO_PATH = Path(__file__).resolve().parents[2] / "output/ml_data/tranco_top1m.zip"
+# Limit concurrent live network checks so traffic spikes cannot exhaust threads
 LIVE_SLOTS = threading.BoundedSemaphore(6)
+# Read at most 100 KB per live HTML/RDAP response
 MAX_BYTES = 102400
 
+# Shared hosting/shortener domains where parent rank cannot prove one page is safe
 SHARED_PLATFORMS = (
     "sites.google.com", "docs.google.com", "drive.google.com", "github.io",
     "blogspot.com", "wordpress.com", "pages.dev", "vercel.app", "netlify.app",
@@ -30,6 +34,7 @@ SHARED_PLATFORMS = (
 def load_tranco():
     """Read the top 1 million domain ranking archive into a dictionary."""
     try:
+        # Map lowercase domain name -> integer popularity rank (1 = most popular)
         with zipfile.ZipFile(TRANCO_PATH) as archive:
             with archive.open("top-1m.csv") as csv_file:
                 reader = csv.reader(io.TextIOWrapper(csv_file, encoding="utf-8"))
@@ -64,15 +69,18 @@ def run_with_timeout(task, seconds):
         LIVE_SLOTS.release()
         return None
 
+    # Wait up to `seconds` for the thread to finish; return None if it times out
     thread.join(seconds)
     return output[0] if output else None
 
 
 def find_public_ipv4(host):
     """Resolve DNS and only allow hosts whose records are all public."""
+    # Trailing dot forces a full DNS lookup without local search suffixes
     records = socket.getaddrinfo(host + ".", None, type=socket.SOCK_STREAM)
     addresses = [ipaddress.ip_address(entry[4][0]) for entry in records]
 
+    # Block private, loopback, link-local, multicast, Azure metadata, and mapped IPv6
     for addr in addresses:
         is_special_v6 = addr.version == 6 and (addr.ipv4_mapped or addr.sixtofour or addr.teredo)
         if (str(addr) == "168.63.129.16" or not addr.is_global
@@ -93,6 +101,7 @@ def fetch_public_page(parts, public_ip, deadline, evidence):
     try:
         conn.connect()
         if parts.scheme == "https":
+            # Verify TLS certificate against the real hostname, not the raw IP
             conn.sock = ssl.create_default_context().wrap_socket(conn.sock, server_hostname=parts.hostname)
             evidence["ssl_valid"] = True
 
@@ -108,6 +117,7 @@ def fetch_public_page(parts, public_ip, deadline, evidence):
             if response.status != 200 or response.getheader("Content-Encoding", "identity") != "identity":
                 return None
 
+        # Read raw HTML/JSON in small chunks up to MAX_BYTES or deadline
             raw_bytes = bytearray()
             while len(raw_bytes) < MAX_BYTES and time.monotonic() < deadline:
                 chunk = response.read1(min(MAX_BYTES - len(raw_bytes), 8192))
@@ -177,6 +187,7 @@ def inspect_url_intel(url, live_check=False, deadline=None):
     except ValueError:
         is_ip = False
 
+    # Check exact subdomain rank first, then parent root domain rank separately
     exact_rank = TRANCO_RANKS.get(host)
     parent_rank = TRANCO_RANKS.get(root) if host != root else None
     is_shared = any(host == domain or host.endswith("." + domain) for domain in SHARED_PLATFORMS)
@@ -201,9 +212,11 @@ def inspect_url_intel(url, live_check=False, deadline=None):
         "has_password_form": None,
     }
 
+    # Default path: skip all outbound network calls when live_check is off
     if not live_check:
         return intel
 
+    # Refuse raw IPs, local/internal suffixes, and non-standard ports (SSRF guard)
     blocked_suffixes = (
         ".local", ".internal", ".localhost", ".test", ".invalid",
         ".onion", ".home.arpa", ".example",
@@ -216,6 +229,7 @@ def inspect_url_intel(url, live_check=False, deadline=None):
     if deadline is None:
         deadline = time.monotonic() + 4
 
+    # Give page check up to 3s and RDAP age check up to 1s within the 4s budget
     intel["live_checked"] = True
     intel["live_status"] = "unavailable"
     page_info = run_with_timeout(lambda: check_live_page(parts, deadline), min(3, deadline - time.monotonic()))

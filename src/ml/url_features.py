@@ -13,9 +13,11 @@ def url_clues(url, intel, model_row):
     parts = urlsplit(url)
     host = parts.hostname
     root = intel["root_domain"]
+    # Count digits, letters, and punctuation across the full URL string
     digits = sum(ch.isdigit() for ch in url)
     letters = sum(ch.isalpha() for ch in url)
     special = len(url) - digits - letters
+    # Decode URL-encoded path/query so hidden redirects and file endings are caught
     query_text = unquote(parts.query)
     path_text = unquote(parts.path).lower()
 

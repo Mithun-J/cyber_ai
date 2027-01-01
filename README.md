@@ -48,4 +48,4 @@ Send a JSON object to `POST /api/scan-url` with a string `url`, or to `POST /api
 - `layer3_guardian` explains the final `prediction` and `risk_tier`. Check for warnings even when `is_malicious` is zero.
 - `GET /api/metrics` returns the two winners' results.
 
-See the [scan audit](reports/SCAN_AUDIT.md) for false alarms, limitations, stress tests and deployment steps. Older artifacts in `output/archive/` are kept for reference. Flask only loads the current files from `output/ml_data/`.
+See the [scan audit](reports/SCAN_AUDIT.md) for false alarms, limitations, stress tests and deployment steps. Flask only loads the current files from `output/ml_data/`.
