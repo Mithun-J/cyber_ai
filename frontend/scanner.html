@@ -115,6 +115,21 @@
           <!-- URL FORM -->
           <form id="url-form" novalidate>
             <div class="input-group">
+              <label class="field-label" for="url-preset">Demo presets</label>
+              <select id="url-preset" class="field-input field-select">
+                <option value="">Choose a sample URL to demo...</option>
+                <option value="https://example.com">Safe · Example homepage (Tranco #186)</option>
+                <option value="https://docs.python.org">Caution · Subdomain (docs.python.org)</option>
+                <option value="https://www.hackeer.com">Caution · Unknown lookalike (www.hackeer.com)</option>
+                <option value="https://sites.google.com/view/team-demo-page">Caution · Shared host (sites.google.com)</option>
+                <option value="http://192.0.2.15/login">Caution · Raw IP address</option>
+                <option value="https://example.com/go?next=http://fake-site.example.test">Caution · External redirect query</option>
+                <option value="https://example.com/files/setup.exe">Caution · Executable download (.exe)</option>
+                <option value="http://secure-verify-account.example.test/verify">High Risk · Bank phishing link</option>
+                <option value="http://login-update-paypal-account.example.test/signin">High Risk · Urgent password reset</option>
+              </select>
+            </div>
+            <div class="input-group">
               <label class="field-label" for="url-input">URL to inspect</label>
               <input id="url-input" class="field-input mono" type="text" placeholder="https://example.com/login" autocomplete="off" />
             </div>
@@ -145,6 +160,18 @@
 
           <!-- EMAIL FORM -->
           <form id="email-form" class="hidden" novalidate>
+            <div class="input-group">
+              <label class="field-label" for="email-preset">Demo presets</label>
+              <select id="email-preset" class="field-input field-select">
+                <option value="">Choose a sample email to demo...</option>
+                <option value="safe-meeting">Safe · Team meeting notes (no link)</option>
+                <option value="safe-link">Safe · Class reminder (with example.com link)</option>
+                <option value="caution-link">Caution · Normal text with unknown link</option>
+                <option value="phish-bank">High Risk · Suspended bank account</option>
+                <option value="phish-bonus">High Risk · Free bonus prize spam</option>
+                <option value="phish-password">High Risk · Fake password expiry alert</option>
+              </select>
+            </div>
             <div class="input-group">
               <label class="field-label" for="email-subject">Email subject</label>
               <input id="email-subject" class="field-input" type="text" maxlength="300" placeholder="Urgent: verify your account" autocomplete="off" />
@@ -302,14 +329,34 @@
         return "tier-safe";
       }
 
+      function formatPercent(value) {
+        const num = Number(value || 0);
+        if (num > 0 && num < 0.1) return "<0.1%";
+        return num.toFixed(1) + "%";
+      }
+
+      function getTierLabel(riskTier) {
+        if (riskTier === "danger") return "Risk: High";
+        if (riskTier === "warning" || riskTier === "warn") return "Risk: Review";
+        return "Risk: Low";
+      }
+
+      function getMeterWidth(riskTier, rawScore) {
+        const base = Math.max(0, Math.min(100, Number(rawScore || 0)));
+        if (riskTier === "danger") return Math.max(base, 90);
+        if (riskTier === "warning" || riskTier === "warn") return Math.max(base, 55);
+        return base;
+      }
+
       function renderUrlResult(data) {
         errorBox.classList.add("hidden");
         const box = makeElement("div", "result-box " + getTierClass(data.risk_tier));
         const score = Number(data.phishing_probability || 0);
 
+        // Show the honest overall risk level in the header instead of a raw 0.0% score
         const header = makeElement("div", "result-top");
         header.appendChild(makeElement("div", "verdict-title", data.prediction || "Result"));
-        header.appendChild(makeElement("span", "mono", "ML score: " + score.toFixed(1) + "%"));
+        header.appendChild(makeElement("span", "mono", getTierLabel(data.risk_tier)));
         box.appendChild(header);
 
         const meter = makeElement("div", "risk-meter");
@@ -349,7 +396,7 @@
         box.appendChild(makeLayerCard("Layer 1 · Reputation & Live Checks", layer1));
 
         // Layer 2: ML score and simple URL clues
-        const layer2 = ["Estimated phishing probability: " + score.toFixed(1) + "%"];
+        const layer2 = ["Estimated URL phishing probability: " + formatPercent(score)];
         if (Array.isArray(data.clues) && data.clues.length) {
           data.clues.forEach((clue) => layer2.push(clue));
         } else {
@@ -385,7 +432,7 @@
         resultBox.replaceChildren(box);
         resultBox.classList.remove("hidden");
         requestAnimationFrame(() => {
-          fill.style.width = Math.max(0, Math.min(100, score)) + "%";
+          fill.style.width = getMeterWidth(data.risk_tier, score) + "%";
         });
 
         if (window.CyberHistory) {
@@ -404,10 +451,13 @@
         errorBox.classList.add("hidden");
         const box = makeElement("div", "result-box " + getTierClass(data.risk_tier));
         const score = Number(data.phishing_probability || 0);
+        const links = Array.isArray(data.extracted_urls) ? data.extracted_urls : [];
+        const highestLinkScore = links.reduce((maxVal, link) => Math.max(maxVal, Number(link.phishing_probability || 0)), 0);
 
+        // Header shows the final combined verdict level (never a confusing 0.0% text score)
         const header = makeElement("div", "result-top");
         header.appendChild(makeElement("div", "verdict-title", data.prediction || "Result"));
-        header.appendChild(makeElement("span", "mono", "ML score: " + score.toFixed(1) + "%"));
+        header.appendChild(makeElement("span", "mono", getTierLabel(data.risk_tier)));
         box.appendChild(header);
 
         const meter = makeElement("div", "risk-meter");
@@ -415,8 +465,11 @@
         meter.appendChild(fill);
         box.appendChild(meter);
 
-        const linkCount = Array.isArray(data.extracted_urls) ? data.extracted_urls.length : 0;
-        const layer2 = ["Estimated phishing or spam probability: " + score.toFixed(1) + "%"];
+        const linkCount = links.length;
+        const layer2 = ["Estimated email wording probability: " + formatPercent(score)];
+        if (linkCount > 0) {
+          layer2.push("Highest embedded link probability: " + formatPercent(highestLinkScore));
+        }
         if (data.skipped_links) {
           layer2.push("Links not assessed (invalid, excess or unavailable): " + data.skipped_links);
         }
@@ -455,7 +508,7 @@
         resultBox.replaceChildren(box);
         resultBox.classList.remove("hidden");
         requestAnimationFrame(() => {
-          fill.style.width = Math.max(0, Math.min(100, score)) + "%";
+          fill.style.width = getMeterWidth(data.risk_tier, Math.max(score, highestLinkScore)) + "%";
         });
 
         if (window.CyberHistory) {
@@ -473,6 +526,55 @@
       tabUrl.addEventListener("click", () => switchMode("url"));
       tabEmail.addEventListener("click", () => switchMode("email"));
       urlInput.addEventListener("input", updateLiveChips);
+
+      // Fill URL or email inputs from demo preset dropdowns
+      const EMAIL_PRESETS = {
+        "safe-meeting": {
+          subject: "Project review meeting notes for Friday",
+          body: "Hi team, please review the updated schedule for our review meeting tomorrow at 10 AM in Lab 2.",
+        },
+        "safe-link": {
+          subject: "Lecture slides uploaded for Module 4",
+          body: "Hello class, the updated slides and reading notes are posted on our portal at https://example.com for your reference.",
+        },
+        "caution-link": {
+          subject: "Quick update on tomorrow's schedule",
+          body: "Hi, please check the updated room list here: https://unknown-portal.example.test/schedule before you arrive.",
+        },
+        "phish-bank": {
+          subject: "URGENT: Your bank account is suspended",
+          body: "Dear customer, verify your password immediately at http://secure-verify-account.example.test/verify to prevent permanent closure.",
+        },
+        "phish-bonus": {
+          subject: "Congratulations! Claim your free bonus reward",
+          body: "You have been selected for a free cash bonus. Confirm your account details right now at http://free-bonus-claim.example.test/login before it expires.",
+        },
+        "phish-password": {
+          subject: "Action required: Your password expires in 1 hour",
+          body: "Security notice: your corporate login will be locked today. Reset your password urgently at http://password-reset-secure.example.test/signin.",
+        },
+      };
+
+      const urlPreset = document.getElementById("url-preset");
+      if (urlPreset) {
+        urlPreset.addEventListener("change", () => {
+          if (!urlPreset.value) return;
+          clearOutput();
+          urlInput.value = urlPreset.value;
+          updateLiveChips();
+        });
+      }
+
+      const emailPreset = document.getElementById("email-preset");
+      if (emailPreset) {
+        emailPreset.addEventListener("change", () => {
+          const picked = EMAIL_PRESETS[emailPreset.value];
+          if (!picked) return;
+          clearOutput();
+          document.getElementById("email-subject").value = picked.subject;
+          document.getElementById("email-body").value = picked.body;
+        });
+      }
 
       document.getElementById("sample-safe-url").addEventListener("click", () => {
         urlInput.value = "https://example.com";

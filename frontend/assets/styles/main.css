@@ -1323,6 +1323,26 @@ main {
   outline: none;
 }
 
+.field-select {
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 40px;
+  background-image: linear-gradient(45deg, transparent 50%, var(--sky) 50%), linear-gradient(135deg, var(--sky) 50%, transparent 50%);
+  background-position: calc(100% - 20px) calc(50% - 2px), calc(100% - 14px) calc(50% - 2px);
+  background-size: 6px 6px, 6px 6px;
+  background-repeat: no-repeat;
+}
+
+[data-theme="doom"] .field-select {
+  background-image: linear-gradient(45deg, transparent 50%, var(--accent) 50%), linear-gradient(135deg, var(--accent) 50%, transparent 50%);
+}
+
+.field-select option {
+  background: var(--surface-solid);
+  color: var(--ink);
+}
+
 .field-textarea {
   min-height: 128px;
   resize: vertical;
